@@ -1,0 +1,50 @@
+# Entorno y secretos. Solo se publica .env.example si contiene marcadores sin secretos.
+.env
+.env.*
+*.env
+!.env.example
+secrets/
+credentials/
+credentials*.json
+client_secret*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+id_rsa
+id_ed25519
+
+# Registros, temporales y cachés
+*.log
+logs/
+*.tmp
+*.temp
+*.swp
+~$*
+.cache/
+.pytest_cache/
+.mypy_cache/
+/Microsoft/Windows/PowerShell/ModuleAnalysisCache
+.DS_Store
+Thumbs.db
+
+# Entornos y dependencias generadas
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+vendor/
+node_modules/
+/public/reportes/*.pdf
+
+# Configuración privada de editores
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Auxiliares locales del flujo documental
+/docs/D0.md
+/.kiro/specs/preverix-pmv/.config.kiro
