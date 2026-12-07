@@ -1,5 +1,13 @@
 # Design Document
 
+## Estado de implementación del Día 3
+
+El diseño original se conserva como referencia para las siguientes etapas. La implementación utiliza PHP sobre XAMPP y MariaDB 10.4.32 con 19 tablas. P1 es la ficha, P2 el directorio, P3 el detalle con historial y P4 el registro, corrección y atestación. Las siete pantallas y los servicios descritos más abajo reflejan el diseño previo y las etapas posteriores.
+
+La tabla `sedes` identifica su organización y fuente. `afirmaciones` admite la sede como sujeto, conserva `estado_evidencia_original` al aplicar EV-7 y registra `motivo_correccion` en la versión creada. `acciones.origen` admite registros manuales sin ejecución de IA. Las personas de Día 3 son simuladas. Las migraciones 001 y 002 corresponden a instalaciones existentes anteriores a sus cambios; el esquema actualizado ya incorpora ambos.
+
+La interfaz actual no implementa el mapa funcional, la persistencia de fuentes desde P4 ni el registro automático de R00. La revisión automática de vigencia al editar una fuente, la validación semántica de extracción, el agente y los flujos MCP/n8n siguen pendientes. El procedimiento comprueba fecha y justificación para VIG-1; su suficiencia semántica requiere revisión humana. Los 14 triggers corresponden a la definición local y a la verificación inicial comunicada. La cuenta de aplicación no tiene visibilidad suficiente para confirmar hoy ese conteo en `information_schema`.
+
 ## Overview
 
 PREVERIX PMV es un sistema de inteligencia comercial B2B de un solo expediente que organiza, registra y analiza evidencia pública sobre Minera Las Bambas para orientar al responsable comercial de un proveedor de productos FRP/PRFV en la apertura de una nueva cuenta. El sistema produce un expediente estructurado con fuentes verificables, estado de evidencia, vigencia y acciones concretas exportables en PDF.
@@ -25,7 +33,7 @@ El PMV se implementa en seis días sobre XAMPP (PHP + MySQL) con una interfaz HT
 
 ### Representación de los siete estados de evidencia
 
-El catálogo oficial contiene los siete estados siguientes. La versión de afirmación conserva una clasificación pública EV-1 a EV-6. EV-7 se registra con su propio historial de atestaciones.
+El esquema del Día 3 conserva la clasificación original EV-1 a EV-6 en `estado_evidencia_original`. `estado_evidencia` admite EV-1 a EV-7. EV-7 se registra en `validaciones_usuario` para la versión concreta y no modifica por sí solo la vigencia.
 
 | Estado | Descripción | Almacenamiento |
 |---|---|---|
@@ -35,7 +43,7 @@ El catálogo oficial contiene los siete estados siguientes. La versión de afirm
 | EV-4 | Reportado por tercero | `afirmaciones.estado_evidencia = 'EV-4'` |
 | EV-5 | Sugerido por PREVERIX | `afirmaciones.estado_evidencia = 'EV-5'` |
 | EV-6 | Pendiente o en conflicto | `afirmaciones.estado_evidencia = 'EV-6'` |
-| EV-7 | Validado por el usuario | Una fila en `validaciones_usuario` referida a la versión revisada |
+| EV-7 | Validado por el usuario | `afirmaciones.estado_evidencia = 'EV-7'` y fila en `validaciones_usuario` |
 
 En P-03, el directorio, el mapa, el plan y el PDF se muestra la clasificación original y, cuando corresponde, la etiqueta adicional «EV-7 · Validado por el usuario» con fecha y motivo. La vigencia ocupa un campo separado. Una corrección empieza sin atestaciones heredadas.
 
@@ -71,7 +79,7 @@ flowchart LR
     subgraph P["PREVERIX"]
       UI["Interfaz HTML, CSS y JavaScript en el navegador"]
       PHP["PHP sobre XAMPP · validación, escritura y PDF"]
-      DB[("MySQL · 18 tablas")]
+      DB[("MariaDB · 19 tablas")]
       N["n8n · auditor y estratega"]
       M["MCP Python · herramientas de consulta"]
     end
@@ -317,228 +325,610 @@ erDiagram
         varchar alias_es
         varchar alias_en
     }
-
-    cargos {
-        int id_cargo PK
-        int id_organizacion FK
-        varchar titulo_original
-        varchar idioma
-        varchar traduccion_es
-        varchar familia_funcional
-        varchar nivel
-        varchar estado_vigencia
-    }
-
-    personas {
-        int id_persona PK
-        varchar nombre
-        boolean es_simulada
-        varchar id_demo
-        varchar nombre_simulado
-        int id_fuente_oficial FK
-    }
-
-    vinculos {
-        int id_vinculo PK
-        int id_persona FK
-        int id_organizacion FK
-        int id_cargo FK
-        date fecha_inicio
-        date fecha_fin
-    }
-
     fuentes {
         int id_fuente PK
-        varchar url_referencia
+        text url_referencia
         varchar autor
         varchar seccion
         date fecha_consulta
         date fecha_dato
-        int id_origen_publicacion FK
+        int id_origen_publicacion
         varchar procedencia
         boolean es_publica
         boolean es_oficial_cliente
+        boolean es_simulada
+        varchar codigo_demo
     }
-
-    afirmaciones {
-        int id_afirmacion PK
-        int id_afirmacion_raiz FK
-        int version
-        varchar sujeto_tipo
-        int id_sujeto_organizacion FK
-        int id_sujeto_cargo FK
-        int id_sujeto_persona FK
-        int id_sujeto_vinculo FK
-        varchar atributo
-        text valor
-        int id_fuente_principal FK
-        varchar estado_evidencia
-        varchar estado_vigencia
-        text justificacion_temporal
-        text justificacion_pertinencia
-        int identidad_actual
-        boolean es_historico
-        timestamp timestamp_creacion
-        timestamp timestamp_modificacion
-    }
-
     expedientes {
         int id_expediente PK
         varchar cliente_objetivo
+        varchar pais
         varchar sector
         text descripcion_oferta
         text areas_interes
-        varchar ruta_activa
+        enum ruta_activa
         text objetivo_r00
         text objetivo_r01
-        varchar profundidad
-        varchar modo
+        enum profundidad
+        enum modo
         text idiomas
-        varchar formato_reporte
+        enum formato_reporte
         timestamp timestamp_creacion
         timestamp timestamp_r00_alcanzado
         timestamp timestamp_r01_alcanzado
         timestamp fecha_modificacion
     }
-
+    identidades_afirmacion {
+        int id_identidad PK
+    }
+    sedes {
+        int id_sede PK
+        int id_organizacion
+        varchar denominacion
+        int id_fuente_respaldo
+        boolean es_simulada
+        varchar codigo_demo
+    }
+    cargos {
+        int id_cargo PK
+        int id_organizacion
+        varchar titulo_original
+        varchar idioma
+        varchar traduccion_es
+        enum familia_funcional
+        enum nivel
+        enum estado_vigencia
+        boolean es_simulado
+        varchar codigo_demo
+        int id_fuente_respaldo
+    }
+    personas {
+        int id_persona PK
+        varchar id_demo
+        varchar nombre
+        boolean es_simulada
+    }
+    vinculos {
+        int id_vinculo PK
+        int id_persona
+        int id_organizacion
+        int id_cargo
+        date fecha_inicio
+        date fecha_fin
+        varchar codigo_demo
+    }
     celdas_matriz {
         int id_celda PK
-        int id_expediente FK
-        varchar familia_funcional
-        varchar nivel_jerarquico
-        varchar aplicabilidad
-        varchar prioridad
-        varchar estado_investigacion
+        int id_expediente
+        enum familia_funcional
+        enum nivel_jerarquico
+        enum aplicabilidad
+        enum prioridad
+        enum estado_investigacion
         text consulta_prevista_es
         text consulta_prevista_en
     }
-
-    acciones {
-        int id_accion PK
-        int id_expediente FK
-        int id_ejecucion FK
-        int paso
-        text descripcion
-        text responsable
-        date fecha_prevista
-        text canal
-        varchar estado
-        varchar pertinencia
-        text justificacion_pertinencia
-        varchar confianza
-        text justificacion_confianza
-        int id_fuente_referencia FK
-        int id_afirmacion_respaldo FK
-    }
-
-    afirmacion_fuentes {
-        int id_afirmacion FK
-        int id_fuente FK
-        varchar rol
-        timestamp timestamp_vinculo
-    }
-
-    validaciones_usuario {
-        int id_validacion PK
-        int id_afirmacion FK
-        timestamp timestamp_validacion
-        text motivo
-        varchar usuario_id
-        varchar estado_vigencia_resultante
-    }
-
     ejecuciones {
         int id_ejecucion PK
-        varchar componente
-        varchar estado
+        enum componente
+        enum estado
         int limite_llamadas
         int llamadas_realizadas
         timestamp fecha_inicio
         timestamp fecha_actualizacion
         json resultado_parcial
         text motivo_interrupcion
-        int id_ejecucion_previa FK
+        int id_ejecucion_previa
         timestamp fecha_publicacion_plan
     }
-
+    afirmaciones {
+        int id_afirmacion PK
+        int id_afirmacion_raiz
+        int version
+        enum sujeto_tipo
+        int id_sujeto_organizacion
+        int id_sujeto_sede
+        int id_sujeto_cargo
+        int id_sujeto_persona
+        int id_sujeto_vinculo
+        varchar atributo
+        text valor
+        int id_fuente_principal
+        enum estado_evidencia
+        enum estado_evidencia_original
+        enum estado_vigencia
+        text justificacion_temporal
+        text justificacion_pertinencia
+        varchar motivo_correccion
+        boolean es_historico
+        int identidad_actual
+        timestamp timestamp_creacion
+        timestamp timestamp_modificacion
+    }
+    afirmacion_fuentes {
+        int id_afirmacion
+        int id_fuente
+        enum rol
+        timestamp timestamp_vinculo
+    }
+    validaciones_usuario {
+        int id_validacion PK
+        int id_afirmacion
+        timestamp timestamp_validacion
+        text motivo
+        varchar usuario_id
+        enum estado_vigencia_resultante
+    }
+    acciones {
+        int id_accion PK
+        int id_expediente
+        int id_ejecucion
+        enum origen
+        int paso
+        text descripcion
+        text responsable
+        date fecha_prevista
+        text canal
+        enum estado
+        enum pertinencia
+        text justificacion_pertinencia
+        enum confianza
+        text justificacion_confianza
+        int id_fuente_referencia
+        int id_afirmacion_respaldo
+    }
     registros_ejecucion {
         int id_registro PK
-        int id_ejecucion FK
+        int id_ejecucion
         varchar tipo
         json detalle
         timestamp timestamp_registro
     }
-
     hitos {
         int id_hito PK
-        int id_expediente FK
-        varchar tipo
+        int id_expediente
+        enum tipo
         timestamp timestamp_registro
         text descripcion
-        int id_fuente_evidencia FK
-        int id_afirmacion_evidencia FK
+        int id_fuente_evidencia
+        int id_afirmacion_evidencia
     }
-
     rechazos {
         int id_rechazo PK
-        int id_expediente FK
+        int id_expediente
         timestamp timestamp_utc
         text motivo
         varchar usuario_id
     }
-
-    identidades_afirmacion {
-        int id_identidad PK
-    }
-
     historial_ficha {
         int id_cambio PK
-        int id_expediente FK
+        int id_expediente
         timestamp fecha_cambio
         varchar motivo
         json cambios
     }
-
     reportes_pdf {
         int id_reporte PK
-        int id_plan_r01 FK
+        int id_plan_r01
         timestamp fecha_solicitud
-        varchar estado
+        enum estado
         timestamp fecha_cierre
         text motivo_fallo
     }
-
-    organizaciones ||--o{ cargos : "tiene"
-    organizaciones ||--o{ vinculos : "referencia"
-    personas ||--o{ vinculos : "tiene"
-    cargos |o--o{ vinculos : "referencia"
-    fuentes ||--o{ afirmaciones : "respalda_principal"
-    fuentes ||--o{ afirmacion_fuentes : "referenciada_en"
-    afirmaciones ||--o{ afirmacion_fuentes : "tiene"
-    afirmaciones ||--o{ validaciones_usuario : "tiene"
-    identidades_afirmacion ||--|{ afirmaciones : "agrupa_versiones"
-    expedientes ||--o{ historial_ficha : "registra_ediciones"
-    ejecuciones ||--o{ reportes_pdf : "plan_exportado"
-    ejecuciones |o--o{ ejecuciones : "continua_desde"
-    fuentes |o--o{ fuentes : "publicacion_original"
-    fuentes |o--o{ personas : "nombra"
-    fuentes ||--o{ acciones : "respalda"
-    fuentes |o--o{ hitos : "acredita"
-    afirmaciones |o--o{ hitos : "acredita_hito"
-    afirmaciones ||--o{ acciones : "sustenta"
-    organizaciones |o--o{ afirmaciones : "sujeto_organizacion"
-    cargos |o--o{ afirmaciones : "sujeto_cargo"
-    personas |o--o{ afirmaciones : "sujeto_persona"
-    vinculos |o--o{ afirmaciones : "sujeto_vinculo"
-    expedientes ||--o{ celdas_matriz : "tiene"
-    expedientes ||--o{ acciones : "tiene"
-    expedientes ||--o{ hitos : "tiene"
-    expedientes |o--o{ rechazos : "registra"
-    ejecuciones ||--o{ registros_ejecucion : "tiene"
-    ejecuciones ||--o{ acciones : "origina"
+    fuentes |o--o{ fuentes : "fk_id_origen_publicacion"
+    organizaciones ||--o{ sedes : "fk_id_organizacion"
+    fuentes ||--o{ sedes : "fk_id_fuente_respaldo"
+    organizaciones ||--o{ cargos : "fk_id_organizacion"
+    fuentes |o--o{ cargos : "fk_id_fuente_respaldo"
+    personas ||--o{ vinculos : "fk_id_persona"
+    organizaciones ||--o{ vinculos : "fk_id_organizacion"
+    cargos |o--o{ vinculos : "fk_id_cargo"
+    expedientes ||--o{ celdas_matriz : "fk_id_expediente"
+    ejecuciones |o--o{ ejecuciones : "fk_id_ejecucion_previa"
+    identidades_afirmacion ||--o{ afirmaciones : "fk_id_afirmacion_raiz"
+    organizaciones |o--o{ afirmaciones : "fk_id_sujeto_organizacion"
+    sedes |o--o{ afirmaciones : "fk_id_sujeto_sede"
+    cargos |o--o{ afirmaciones : "fk_id_sujeto_cargo"
+    personas |o--o{ afirmaciones : "fk_id_sujeto_persona"
+    vinculos |o--o{ afirmaciones : "fk_id_sujeto_vinculo"
+    fuentes ||--o{ afirmaciones : "fk_id_fuente_principal"
+    afirmaciones ||--o{ afirmacion_fuentes : "fk_id_afirmacion"
+    fuentes ||--o{ afirmacion_fuentes : "fk_id_fuente"
+    afirmaciones ||--o{ validaciones_usuario : "fk_id_afirmacion"
+    expedientes ||--o{ acciones : "fk_id_expediente"
+    ejecuciones |o--o{ acciones : "fk_id_ejecucion"
+    fuentes |o--o{ acciones : "fk_id_fuente_referencia"
+    afirmaciones |o--o{ acciones : "fk_id_afirmacion_respaldo"
+    ejecuciones ||--o{ registros_ejecucion : "fk_id_ejecucion"
+    expedientes ||--o{ hitos : "fk_id_expediente"
+    fuentes |o--o{ hitos : "fk_id_fuente_evidencia"
+    afirmaciones |o--o{ hitos : "fk_id_afirmacion_evidencia"
+    expedientes |o--o{ rechazos : "fk_id_expediente"
+    expedientes ||--o{ historial_ficha : "fk_id_expediente"
+    ejecuciones ||--o{ reportes_pdf : "fk_id_plan_r01"
 ```
 
-### Diccionario de datos
+### Diccionario vigente del Día 3
+
+Las definiciones siguientes transcriben las columnas y restricciones de `database/schema.sql`. El diccionario histórico del Día 2 se conserva después de esta sección para rastrear las decisiones previas.
+
+#### `organizaciones`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_organizacion` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `razon_social` | `VARCHAR(255) NOT NULL` |
+| `nombre_comercial` | `VARCHAR(255)` |
+| `dominio_oficial` | `VARCHAR(255)` |
+| `alias_es` | `VARCHAR(100)` |
+| `alias_en` | `VARCHAR(100)` |
+
+Restricciones de tabla:
+
+- `CHECK (CHAR_LENGTH(TRIM(razon_social)) > 0)`
+
+#### `fuentes`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_fuente` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `url_referencia` | `TEXT NOT NULL` |
+| `autor` | `VARCHAR(255)` |
+| `seccion` | `VARCHAR(255)` |
+| `fecha_consulta` | `DATE NOT NULL` |
+| `fecha_dato` | `DATE` |
+| `id_origen_publicacion` | `INT UNSIGNED` |
+| `procedencia` | `VARCHAR(255) NOT NULL` |
+| `es_publica` | `BOOLEAN NOT NULL DEFAULT 0` |
+| `es_oficial_cliente` | `BOOLEAN NOT NULL DEFAULT 0` |
+| `es_simulada` | `BOOLEAN NOT NULL DEFAULT 0` |
+| `codigo_demo` | `VARCHAR(40) UNIQUE` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_fuente_origen FOREIGN KEY (id_origen_publicacion) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+- `CHECK (es_publica IN (0,1) AND es_oficial_cliente IN (0,1) AND es_simulada IN (0,1))`
+- `CHECK ((es_simulada=1 AND codigo_demo IS NOT NULL AND BINARY codigo_demo LIKE BINARY 'DEMO-%' AND CHAR_LENGTH(TRIM(codigo_demo))>5 AND es_oficial_cliente=0) OR (es_simulada=0 AND codigo_demo IS NULL))`
+- `CHECK (CHAR_LENGTH(TRIM(url_referencia))>0)`
+- `CHECK (es_oficial_cliente=0 OR (es_publica=1 AND es_simulada=0))`
+
+#### `expedientes`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_expediente` | `INT UNSIGNED PRIMARY KEY` |
+| `cliente_objetivo` | `VARCHAR(255) NOT NULL` |
+| `pais` | `VARCHAR(100) NOT NULL` |
+| `sector` | `VARCHAR(100) NOT NULL` |
+| `descripcion_oferta` | `TEXT NOT NULL` |
+| `areas_interes` | `TEXT` |
+| `ruta_activa` | `ENUM('R00','R01') NOT NULL DEFAULT 'R00'` |
+| `objetivo_r00` | `TEXT NOT NULL` |
+| `objetivo_r01` | `TEXT NOT NULL` |
+| `profundidad` | `ENUM('estandar') NOT NULL DEFAULT 'estandar'` |
+| `modo` | `ENUM('desde_cero') NOT NULL DEFAULT 'desde_cero'` |
+| `idiomas` | `TEXT` |
+| `formato_reporte` | `ENUM('pdf') NOT NULL DEFAULT 'pdf'` |
+| `timestamp_creacion` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `timestamp_r00_alcanzado` | `TIMESTAMP NULL` |
+| `timestamp_r01_alcanzado` | `TIMESTAMP NULL` |
+| `fecha_modificacion` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Restricciones de tabla:
+
+- `CHECK(id_expediente=1)`
+- `CHECK (CHAR_LENGTH(TRIM(cliente_objetivo))>0 AND CHAR_LENGTH(TRIM(pais))>0 AND CHAR_LENGTH(TRIM(descripcion_oferta))>0 AND CHAR_LENGTH(TRIM(objetivo_r00))>0 AND CHAR_LENGTH(TRIM(objetivo_r01))>0)`
+
+#### `identidades_afirmacion`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_identidad` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+
+#### `sedes`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_sede` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_organizacion` | `INT UNSIGNED NOT NULL` |
+| `denominacion` | `VARCHAR(255) NOT NULL` |
+| `id_fuente_respaldo` | `INT UNSIGNED NOT NULL` |
+| `es_simulada` | `BOOLEAN NOT NULL DEFAULT 0` |
+| `codigo_demo` | `VARCHAR(40) UNIQUE` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_sede_organizacion FOREIGN KEY (id_organizacion) REFERENCES organizaciones(id_organizacion) ON DELETE RESTRICT`
+- `CONSTRAINT fk_sede_fuente FOREIGN KEY (id_fuente_respaldo) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+- `CHECK (CHAR_LENGTH(TRIM(denominacion))>0)`
+- `CHECK ((es_simulada=1 AND codigo_demo IS NOT NULL AND BINARY codigo_demo LIKE BINARY 'DEMO-%' AND CHAR_LENGTH(TRIM(codigo_demo))>5) OR (es_simulada=0 AND codigo_demo IS NULL))`
+
+#### `cargos`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_cargo` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_organizacion` | `INT UNSIGNED NOT NULL` |
+| `titulo_original` | `VARCHAR(255) NOT NULL` |
+| `idioma` | `VARCHAR(20) NOT NULL` |
+| `traduccion_es` | `VARCHAR(255)` |
+| `familia_funcional` | `ENUM('compras_bienes','materiales_almacenes','usuario_tecnico')` |
+| `nivel` | `ENUM('gerencia','jefatura_superintendencia','profesional')` |
+| `estado_vigencia` | `ENUM('VIG-1','VIG-2','VIG-3') NOT NULL DEFAULT 'VIG-2'` |
+| `es_simulado` | `BOOLEAN NOT NULL DEFAULT 1` |
+| `codigo_demo` | `VARCHAR(40) UNIQUE` |
+| `id_fuente_respaldo` | `INT UNSIGNED` |
+
+Restricciones de tabla:
+
+- `UNIQUE KEY uq_cargo_organizacion (id_cargo,id_organizacion)`
+- `CONSTRAINT fk_cargo_organizacion FOREIGN KEY (id_organizacion) REFERENCES organizaciones(id_organizacion) ON DELETE RESTRICT`
+- `CONSTRAINT fk_cargo_fuente FOREIGN KEY (id_fuente_respaldo) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+- `CHECK (CHAR_LENGTH(TRIM(titulo_original))>0 AND CHAR_LENGTH(TRIM(idioma))>0)`
+- `CHECK ((es_simulado=1 AND codigo_demo IS NOT NULL AND BINARY codigo_demo LIKE BINARY 'DEMO-%' AND CHAR_LENGTH(TRIM(codigo_demo))>5) OR (es_simulado=0 AND codigo_demo IS NULL AND id_fuente_respaldo IS NOT NULL))`
+
+#### `personas`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_persona` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_demo` | `VARCHAR(40) NOT NULL UNIQUE` |
+| `nombre` | `VARCHAR(50) NOT NULL` |
+| `es_simulada` | `BOOLEAN NOT NULL DEFAULT 1` |
+
+Restricciones de tabla:
+
+- `CHECK (es_simulada=1 AND BINARY id_demo LIKE BINARY 'DEMO-%' AND CHAR_LENGTH(TRIM(id_demo))>5)`
+- `CHECK (BINARY nombre REGEXP BINARY '^Persona Simulada [0-9][0-9][0-9]$')`
+
+#### `vinculos`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_vinculo` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_persona` | `INT UNSIGNED NOT NULL` |
+| `id_organizacion` | `INT UNSIGNED NOT NULL` |
+| `id_cargo` | `INT UNSIGNED` |
+| `fecha_inicio` | `DATE` |
+| `fecha_fin` | `DATE` |
+| `codigo_demo` | `VARCHAR(40) NOT NULL UNIQUE` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_vinculo_persona FOREIGN KEY (id_persona) REFERENCES personas(id_persona) ON DELETE RESTRICT`
+- `CONSTRAINT fk_vinculo_organizacion FOREIGN KEY (id_organizacion) REFERENCES organizaciones(id_organizacion) ON DELETE RESTRICT`
+- `CONSTRAINT fk_vinculo_cargo FOREIGN KEY (id_cargo,id_organizacion) REFERENCES cargos(id_cargo,id_organizacion) ON DELETE RESTRICT`
+- `CHECK (BINARY codigo_demo LIKE BINARY 'DEMO-%' AND CHAR_LENGTH(TRIM(codigo_demo))>5)`
+- `CHECK (fecha_fin IS NULL OR fecha_inicio IS NULL OR fecha_fin>=fecha_inicio)`
+
+#### `celdas_matriz`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_celda` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_expediente` | `INT UNSIGNED NOT NULL` |
+| `familia_funcional` | `ENUM('compras_bienes','materiales_almacenes','usuario_tecnico') NOT NULL` |
+| `nivel_jerarquico` | `ENUM('gerencia','jefatura_superintendencia','profesional') NOT NULL` |
+| `aplicabilidad` | `ENUM('si','no','pendiente') NOT NULL DEFAULT 'pendiente'` |
+| `prioridad` | `ENUM('alta','media','baja')` |
+| `estado_investigacion` | `ENUM('no_iniciada','en_progreso','cubierta','vacia') NOT NULL DEFAULT 'no_iniciada'` |
+| `consulta_prevista_es` | `TEXT` |
+| `consulta_prevista_en` | `TEXT` |
+
+Restricciones de tabla:
+
+- `UNIQUE KEY uq_celda (id_expediente,familia_funcional,nivel_jerarquico)`
+- `CONSTRAINT fk_celda_expediente FOREIGN KEY (id_expediente) REFERENCES expedientes(id_expediente) ON DELETE RESTRICT`
+
+#### `ejecuciones`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_ejecucion` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `componente` | `ENUM('extractor','auditor','estratega') NOT NULL` |
+| `estado` | `ENUM('en_progreso','completado','parcial','fallido') NOT NULL DEFAULT 'en_progreso'` |
+| `limite_llamadas` | `INT UNSIGNED NOT NULL` |
+| `llamadas_realizadas` | `INT UNSIGNED NOT NULL DEFAULT 0` |
+| `fecha_inicio` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `fecha_actualizacion` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+| `resultado_parcial` | `JSON` |
+| `motivo_interrupcion` | `TEXT` |
+| `id_ejecucion_previa` | `INT UNSIGNED` |
+| `fecha_publicacion_plan` | `TIMESTAMP NULL` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_ejecucion_previa FOREIGN KEY (id_ejecucion_previa) REFERENCES ejecuciones(id_ejecucion) ON DELETE RESTRICT`
+- `CHECK (limite_llamadas>0 AND llamadas_realizadas<=limite_llamadas)`
+
+#### `afirmaciones`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_afirmacion` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_afirmacion_raiz` | `INT UNSIGNED NOT NULL` |
+| `version` | `INT UNSIGNED NOT NULL` |
+| `sujeto_tipo` | `ENUM('organizacion','sede','cargo','persona','vinculo') NOT NULL` |
+| `id_sujeto_organizacion` | `INT UNSIGNED` |
+| `id_sujeto_sede` | `INT UNSIGNED` |
+| `id_sujeto_cargo` | `INT UNSIGNED` |
+| `id_sujeto_persona` | `INT UNSIGNED` |
+| `id_sujeto_vinculo` | `INT UNSIGNED` |
+| `atributo` | `VARCHAR(100) NOT NULL` |
+| `valor` | `TEXT NOT NULL` |
+| `id_fuente_principal` | `INT UNSIGNED NOT NULL` |
+| `estado_evidencia` | `ENUM('EV-1','EV-2','EV-3','EV-4','EV-5','EV-6','EV-7') NOT NULL` |
+| `estado_evidencia_original` | `ENUM('EV-1','EV-2','EV-3','EV-4','EV-5','EV-6') NOT NULL` |
+| `estado_vigencia` | `ENUM('VIG-1','VIG-2','VIG-3') NOT NULL DEFAULT 'VIG-2'` |
+| `justificacion_temporal` | `TEXT` |
+| `justificacion_pertinencia` | `TEXT` |
+| `motivo_correccion` | `VARCHAR(500) NULL` |
+| `es_historico` | `BOOLEAN NOT NULL DEFAULT 0` |
+| `identidad_actual` | `INT UNSIGNED AS (CASE WHEN es_historico=0 THEN id_afirmacion_raiz ELSE NULL END) PERSISTENT` |
+| `timestamp_creacion` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `timestamp_modificacion` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Restricciones de tabla:
+
+- `UNIQUE KEY uq_afirmacion_version (id_afirmacion_raiz,version)`
+- `UNIQUE KEY uq_afirmacion_actual (identidad_actual)`
+- `CONSTRAINT fk_afirmacion_identidad FOREIGN KEY (id_afirmacion_raiz) REFERENCES identidades_afirmacion(id_identidad) ON DELETE RESTRICT`
+- `CONSTRAINT fk_afirmacion_organizacion FOREIGN KEY (id_sujeto_organizacion) REFERENCES organizaciones(id_organizacion) ON DELETE RESTRICT`
+- `CONSTRAINT fk_afirmacion_sede FOREIGN KEY (id_sujeto_sede) REFERENCES sedes(id_sede) ON DELETE RESTRICT`
+- `CONSTRAINT fk_afirmacion_cargo FOREIGN KEY (id_sujeto_cargo) REFERENCES cargos(id_cargo) ON DELETE RESTRICT`
+- `CONSTRAINT fk_afirmacion_persona FOREIGN KEY (id_sujeto_persona) REFERENCES personas(id_persona) ON DELETE RESTRICT`
+- `CONSTRAINT fk_afirmacion_vinculo FOREIGN KEY (id_sujeto_vinculo) REFERENCES vinculos(id_vinculo) ON DELETE RESTRICT`
+- `CONSTRAINT fk_afirmacion_fuente FOREIGN KEY (id_fuente_principal) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+- `CHECK (version>0)`
+- `CHECK (CHAR_LENGTH(TRIM(atributo))>0 AND CHAR_LENGTH(TRIM(valor))>0)`
+- `CHECK (estado_evidencia_original IN ('EV-1','EV-2','EV-3','EV-4','EV-5','EV-6'))`
+- `CHECK (estado_evidencia IN ('EV-1','EV-2','EV-3','EV-4','EV-5','EV-6','EV-7'))`
+- `CHECK ((id_sujeto_organizacion IS NOT NULL)+(id_sujeto_sede IS NOT NULL)+(id_sujeto_cargo IS NOT NULL)+(id_sujeto_persona IS NOT NULL)+(id_sujeto_vinculo IS NOT NULL)=1)`
+- `CHECK ((sujeto_tipo='organizacion' AND id_sujeto_organizacion IS NOT NULL) OR (sujeto_tipo='sede' AND id_sujeto_sede IS NOT NULL) OR (sujeto_tipo='cargo' AND id_sujeto_cargo IS NOT NULL) OR (sujeto_tipo='persona' AND id_sujeto_persona IS NOT NULL) OR (sujeto_tipo='vinculo' AND id_sujeto_vinculo IS NOT NULL))`
+- `CHECK ((es_historico=1 AND estado_vigencia='VIG-3') OR (es_historico=0 AND estado_vigencia IN ('VIG-1','VIG-2')))`
+- `CHECK (estado_evidencia='EV-7' OR estado_evidencia=estado_evidencia_original)`
+- `CHECK (estado_vigencia<>'VIG-1' OR (justificacion_temporal IS NOT NULL AND CHAR_LENGTH(TRIM(justificacion_temporal))>0))`
+
+#### `afirmacion_fuentes`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_afirmacion` | `INT UNSIGNED NOT NULL` |
+| `id_fuente` | `INT UNSIGNED NOT NULL` |
+| `rol` | `ENUM('principal','corroboracion','conflicto') NOT NULL` |
+| `timestamp_vinculo` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Restricciones de tabla:
+
+- `PRIMARY KEY (id_afirmacion,id_fuente)`
+- `CONSTRAINT fk_af_fuentes_afirmacion FOREIGN KEY (id_afirmacion) REFERENCES afirmaciones(id_afirmacion) ON DELETE RESTRICT`
+- `CONSTRAINT fk_af_fuentes_fuente FOREIGN KEY (id_fuente) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+
+#### `validaciones_usuario`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_validacion` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_afirmacion` | `INT UNSIGNED NOT NULL` |
+| `timestamp_validacion` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `motivo` | `TEXT NOT NULL` |
+| `usuario_id` | `VARCHAR(100) NOT NULL` |
+| `estado_vigencia_resultante` | `ENUM('VIG-1','VIG-2') NOT NULL` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_validacion_afirmacion FOREIGN KEY (id_afirmacion) REFERENCES afirmaciones(id_afirmacion) ON DELETE RESTRICT`
+- `CHECK (CHAR_LENGTH(TRIM(motivo))>0)`
+
+#### `acciones`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_accion` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_expediente` | `INT UNSIGNED NOT NULL` |
+| `id_ejecucion` | `INT UNSIGNED` |
+| `origen` | `ENUM('manual','estratega') NOT NULL` |
+| `paso` | `INT UNSIGNED NOT NULL` |
+| `descripcion` | `TEXT NOT NULL` |
+| `responsable` | `TEXT` |
+| `fecha_prevista` | `DATE` |
+| `canal` | `TEXT` |
+| `estado` | `ENUM('pendiente','en_gestion','completado','bloqueado','no_requerido') NOT NULL DEFAULT 'pendiente'` |
+| `pertinencia` | `ENUM('alta','media','baja')` |
+| `justificacion_pertinencia` | `TEXT` |
+| `confianza` | `ENUM('alta','media','baja')` |
+| `justificacion_confianza` | `TEXT` |
+| `id_fuente_referencia` | `INT UNSIGNED` |
+| `id_afirmacion_respaldo` | `INT UNSIGNED` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_accion_expediente FOREIGN KEY (id_expediente) REFERENCES expedientes(id_expediente) ON DELETE RESTRICT`
+- `CONSTRAINT fk_accion_ejecucion FOREIGN KEY (id_ejecucion) REFERENCES ejecuciones(id_ejecucion) ON DELETE RESTRICT`
+- `CONSTRAINT fk_accion_fuente FOREIGN KEY (id_fuente_referencia) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+- `CONSTRAINT fk_accion_afirmacion FOREIGN KEY (id_afirmacion_respaldo) REFERENCES afirmaciones(id_afirmacion) ON DELETE RESTRICT`
+- `CHECK ((origen='manual' AND id_ejecucion IS NULL) OR (origen='estratega' AND id_ejecucion IS NOT NULL))`
+- `CHECK ((id_fuente_referencia IS NULL AND id_afirmacion_respaldo IS NULL) OR (id_fuente_referencia IS NOT NULL AND id_afirmacion_respaldo IS NOT NULL))`
+
+#### `registros_ejecucion`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_registro` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_ejecucion` | `INT UNSIGNED NOT NULL` |
+| `tipo` | `VARCHAR(60) NOT NULL` |
+| `detalle` | `JSON NOT NULL` |
+| `timestamp_registro` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_registro_ejecucion FOREIGN KEY (id_ejecucion) REFERENCES ejecuciones(id_ejecucion) ON DELETE RESTRICT`
+
+#### `hitos`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_hito` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_expediente` | `INT UNSIGNED NOT NULL` |
+| `tipo` | `ENUM('R00_alcanzado','RFQ_recibida') NOT NULL` |
+| `timestamp_registro` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `descripcion` | `TEXT` |
+| `id_fuente_evidencia` | `INT UNSIGNED` |
+| `id_afirmacion_evidencia` | `INT UNSIGNED` |
+
+Restricciones de tabla:
+
+- `UNIQUE KEY uq_hito (id_expediente,tipo)`
+- `CONSTRAINT fk_hito_expediente FOREIGN KEY (id_expediente) REFERENCES expedientes(id_expediente) ON DELETE RESTRICT`
+- `CONSTRAINT fk_hito_fuente FOREIGN KEY (id_fuente_evidencia) REFERENCES fuentes(id_fuente) ON DELETE RESTRICT`
+- `CONSTRAINT fk_hito_afirmacion FOREIGN KEY (id_afirmacion_evidencia) REFERENCES afirmaciones(id_afirmacion) ON DELETE RESTRICT`
+
+#### `rechazos`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_rechazo` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_expediente` | `INT UNSIGNED` |
+| `timestamp_utc` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `motivo` | `TEXT NOT NULL` |
+| `usuario_id` | `VARCHAR(100) NOT NULL DEFAULT 'anónimo'` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_rechazo_expediente FOREIGN KEY (id_expediente) REFERENCES expedientes(id_expediente) ON DELETE RESTRICT`
+
+#### `historial_ficha`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_cambio` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_expediente` | `INT UNSIGNED NOT NULL` |
+| `fecha_cambio` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `motivo` | `VARCHAR(500) NOT NULL` |
+| `cambios` | `JSON NOT NULL` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_historial_expediente FOREIGN KEY (id_expediente) REFERENCES expedientes(id_expediente) ON DELETE RESTRICT`
+
+#### `reportes_pdf`
+
+| Campo | Definición SQL |
+|---|---|
+| `id_reporte` | `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `id_plan_r01` | `INT UNSIGNED NOT NULL` |
+| `fecha_solicitud` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `estado` | `ENUM('en_progreso','generado','fallido') NOT NULL` |
+| `fecha_cierre` | `TIMESTAMP NULL` |
+| `motivo_fallo` | `TEXT` |
+
+Restricciones de tabla:
+
+- `CONSTRAINT fk_reporte_plan FOREIGN KEY (id_plan_r01) REFERENCES ejecuciones(id_ejecucion) ON DELETE RESTRICT`
+
+### Diccionario histórico del diseño del Día 2
+
+La sección siguiente conserva las decisiones originales. Las definiciones vigentes de columnas y restricciones están en el diccionario del Día 3 y en `database/schema.sql`.
 
 #### Tabla `organizaciones`
 

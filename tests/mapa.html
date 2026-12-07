@@ -1,0 +1,20 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>QA de selección en mapa</title>
+<iframe title="Mapa en prueba"></iframe><script>
+const marco = document.querySelector('iframe');
+marco.onload = () => {
+    const mapa = marco.contentDocument;
+    const nodo = mapa.querySelector('[href="detalle.php?tipo=vinculo&id=1"]');
+    const datos = mapa.querySelector('#datos-nodo');
+    if (!nodo || !datos) return;
+    const observer = new MutationObserver(() => {
+        if (!datos.textContent.includes('Fuente principal')) return;
+        if (!mapa.querySelector('#panel-mapa').hidden && mapa.querySelector('#abrir-detalle').href === nodo.href) {
+            document.body.dataset.resultado = 'correcto';
+        }
+        observer.disconnect();
+    });
+    observer.observe(datos, {childList:true,subtree:true});
+    nodo.click();
+};
+marco.src = 'mapa.php';
+</script></html>

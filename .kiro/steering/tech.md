@@ -154,3 +154,7 @@ Reglas de operación:
 - El presupuesto tiene prioridad. Cada intento se reserva antes de la llamada y no se supera el límite. Sin saldo para reintentar, registrar motivo y conservar el avance.
 - Con saldo se reanuda el mismo identificador. Sin saldo se continúa en una nueva ejecución autorizada, vinculada al avance previo, sin duplicar registros.
 - Una ejecución con estado `completado` no se puede reanudar; se inicia una nueva ejecución.
+
+## Implementación del Día 3
+
+La instancia inspeccionada utiliza MariaDB 10.4.32 bajo XAMPP y PDO. La cuenta de aplicación observada tiene SELECT sobre la base, permisos de escritura limitados para ficha e historial y EXECUTE sobre las tres rutinas de afirmaciones. El esquema local define 19 tablas y 14 triggers; la cuenta de aplicación no permite confirmar el conteo efectivo de triggers. Las migraciones 001 y 002 aplicadas a la instancia corrigen respectivamente el motivo y la vigencia de la versión nueva. El esquema de instalaciones nuevas ya incorpora sus cambios.

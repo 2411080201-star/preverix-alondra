@@ -89,3 +89,7 @@ La cadena funcional es: Ficha → Base de evidencias → Directorio → Extracto
 | R01 | El sistema produce un plan respaldado exportable en PDF con pertinencia y confianza diferenciadas. Con evidencia insuficiente devuelve tareas de investigación, vacíos y limitaciones. El hito comercial se registra al recibir una RFQ por vía oficial. |
 
 El sistema orienta y registra el avance comercial. No garantiza ventas ni genera solicitudes ficticias.
+
+## Avance del Día 3
+
+Se implementaron P1 Ficha, P2 Directorio, P3 Detalle con evidencia y P4 Registro o corrección de afirmaciones. El mapa, el registro automático de R00 y la gestión de fuentes aún no están implementados. El registro EV-7 conserva visible la clasificación previa. Los datos de demostración están identificados como simulados.

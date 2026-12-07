@@ -343,3 +343,9 @@ El PMV comprende seis componentes: Ficha del expediente (C-01), Base de evidenci
 | C-06 Agente estratega | R-16, R-17 | ✓ (2) |
 
 **Total de requisitos: 17** (R-01 a R-08 del D0 conservados y refinados + R-09 a R-17 refinados).
+
+## Estado de implementación al cierre documental del Día 3
+
+Los 17 requisitos anteriores siguen vigentes. El esquema implementado reconoce EV-1 a EV-7 en `estado_evidencia`, conserva EV-1 a EV-6 en `estado_evidencia_original` y usa `validaciones_usuario` para la atestación EV-7. Las personas del conjunto inicial son simuladas. La excepción de persona real prevista en R-07 CA-5 aún no está implementada en el esquema actual.
+
+La implementación parcial no acredita todos los criterios. R-01 CA-1 a CA-3 se verificaron en P4 con fuente ausente e inexistente y rechazos persistidos; CA-4 se comprobó antes de conceder el permiso INSERT. R-03 y R-13 dependen del extractor futuro. R-10 requiere registrar automáticamente el hito por cargo o canal, pendiente. El mapa de R-12 y los componentes R-14 a R-17 siguen pendientes. Las tareas y resultados observados están en la bitácora.

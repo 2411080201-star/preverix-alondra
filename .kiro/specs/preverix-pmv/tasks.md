@@ -1,17 +1,19 @@
 # PREVERIX · Plan preliminar de implementación
 
-Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas las tareas y evidencias están previstas. Las pruebas pueden realizarse con el entorno obligatorio; PHPUnit y Eris son opcionales. Las referencias de dependencia apuntan a tareas de este documento.
+Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Los estados del Día 3 distinguen avance y evidencia pendiente; las casillas se marcan al cumplir todos los criterios. Los Días 4 a 6 permanecen pendientes. PHPUnit y Eris son opcionales.
 
 ## Día 3 · Base de evidencias y aplicación núcleo
 
 - [ ] **D3.01** — Verificar XAMPP, PHP, MySQL/InnoDB, configurar PDO y separar presentación, controladores, validadores y repositorios.
+  - Estado: Implementada y verificada parcialmente. La conexión y consultas PDO funcionan; resta probar el error de conexión y completar la separación prevista de capas.
   - Dependencias: Ninguna.
   - Requisitos: R-09, R-10. Invariantes: no aplica directamente.
   - Archivos o módulos previstos: config/, app/, public/.
   - Criterio de finalización: La aplicación local consulta MySQL mediante PDO parametrizado y muestra un error controlado ante una conexión inválida.
   - Evidencia esperada: Versiones del entorno y registro de conexión sin credenciales.
 
-- [ ] **D3.02** — Construir las 18 tablas del diccionario con FK, estados, restricciones de identidad actual e índices de unicidad.
+- [ ] **D3.02** — Construir las 19 tablas del diccionario con FK, estados, restricciones de identidad actual e índices de unicidad.
+  - Estado: Implementada y parcialmente verificada. La instancia contiene 19 tablas y la semilla se utilizó. Faltan las pruebas registradas de unicidad concurrente y segundo expediente en una base aislada.
   - Dependencias: D3.01.
   - Requisitos: R-01, R-02, R-04, R-06, R-07, R-08, R-09, R-10, R-16, R-17. Invariantes: INV-1, INV-2, INV-3, INV-4, INV-5, INV-6, INV-8.
   - Archivos o módulos previstos: database/schema.sql.
@@ -19,6 +21,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Inventario SQL y resultados de intentos válidos e inválidos.
 
 - [ ] **D3.03** — Diseñar la interfaz profesional y la navegación de las siete pantallas; desarrollar P-01 y P-02 con ficha, edición motivada e historial.
+  - Estado: Parcialmente verificada. La ficha, edición e historial fueron comprobados. Quedan pruebas de rollback de historial y la navegación a las siete pantallas del diseño.
   - Dependencias: D3.01, D3.02.
   - Requisitos: R-09, R-10. Invariantes: no aplica directamente.
   - Archivos o módulos previstos: public/assets/, app/controllers/, historial_ficha.
@@ -26,6 +29,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Capturas del panel y consulta del historial.
 
 - [ ] **D3.04** — Desarrollar P-03 para fuentes, afirmaciones, sus clasificaciones públicas, vigencia y atestación independiente.
+  - Estado: Parcialmente verificada. V1 y V5 fueron comunicadas como superadas. Se registró por HTTP la fuente simulada #7 con fecha del dato NULL y se comprobó en P4. La reevaluación completa de vigencia sigue pendiente.
   - Dependencias: D3.02, D3.03.
   - Requisitos: R-01, R-04, R-05, R-06. Invariantes: INV-1, INV-4, INV-5.
   - Archivos o módulos previstos: EvidenciaController, validaciones_usuario, rechazos.
@@ -33,6 +37,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Casos de aceptación y capturas de las etiquetas.
 
 - [ ] **D3.05** — Implementar corrección transaccional e historial de versiones.
+  - Estado: Parcialmente verificada. V4 fue comunicada como superada y se observó otra corrección. Faltan la prueba de concurrencia de dos sesiones y rollback provocado.
   - Dependencias: D3.04.
   - Requisitos: R-08. Invariantes: INV-6.
   - Archivos o módulos previstos: AfirmacionRepository, identidades_afirmacion.
@@ -40,6 +45,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Registro de ambas sesiones y consulta de versiones.
 
 - [ ] **D3.06** — Desarrollar P-04, altas separadas, directorio filtrable y mapa funcional con detalle de fuentes.
+  - Estado: Parcialmente verificada. P2 y P3 consultan directorio y detalle, con vínculos opcionales. El mapa funcional y el alta de entidades siguen pendientes; las personas reales no están habilitadas en Día 3.
   - Dependencias: D3.04.
   - Requisitos: R-02, R-05, R-07, R-11, R-12. Invariantes: INV-2, INV-3, INV-5, INV-8.
   - Archivos o módulos previstos: DirectorioController, PersonaValidator, public/assets/js/.
@@ -47,6 +53,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Capturas de filtros, nodos y validaciones.
 
 - [ ] **D3.07** — Inicializar las nueve celdas del D0 y registrar canales oficiales y cargos pertinentes para el hito R00.
+  - Estado: Parcialmente implementada. Existen las nueve celdas y la fuente oficial del canal. La detección y registro automáticos del hito R00 aún no están implementados.
   - Dependencias: D3.03, D3.04, D3.06.
   - Requisitos: R-09, R-10, R-14. Invariantes: INV-1, INV-3.
   - Archivos o módulos previstos: celdas_matriz, afirmaciones, hitos, P-01/P-03.
@@ -54,6 +61,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Matriz y caso reproducible de canal sin cargo.
 
 - [ ] **D3.08** — Preparar datos de demostración permitidos y verificar los flujos básicos del núcleo.
+  - Estado: Parcialmente verificada. Existe semilla y se comprobaron altas y correcciones. Falta comprobar el flujo de hitos y recopilar evidencias completas.
   - Dependencias: D3.05, D3.06, D3.07.
   - Requisitos: R-01, R-02, R-04, R-05, R-06, R-07, R-08, R-09, R-10, R-11, R-12. Invariantes: INV-1, INV-2, INV-3, INV-4, INV-5, INV-6, INV-8.
   - Archivos o módulos previstos: database/seeds/, tests/.
@@ -61,6 +69,7 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Todas la
   - Evidencia esperada: Juego de demostración y registro de resultados observados.
 
 - [ ] **D3.09** — Grabar el video del Día 3.
+  - Estado: Pendiente. No consta video de hasta tres minutos ni su duración.
   - Dependencias: D3.08.
   - Requisitos: R-08, R-09, R-10, R-12. Invariantes: INV-3, INV-6.
   - Archivos o módulos previstos: Entrega audiovisual del Día 3.

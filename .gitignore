@@ -1,5 +1,6 @@
 # Entorno y secretos. Solo se publica .env.example si contiene marcadores sin secretos.
 .env
+/app/config.php
 .env.*
 *.env
 !.env.example
@@ -20,6 +21,13 @@ id_ed25519
 *.log
 logs/
 *.tmp
+*.bak
+*.backup
+*.dump
+*.sql.gz
+*.sql.zip
+*backup*.sql
+*copia*.sql
 *.temp
 *.swp
 ~$*

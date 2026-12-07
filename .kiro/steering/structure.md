@@ -175,3 +175,7 @@ Presentación académica, descripción del PMV en cinco líneas, caso, seis comp
 ## Contenido mínimo de .gitignore
 
 Las [reglas de exclusión](../../.gitignore) cubren archivos de entorno, credenciales y claves privadas, dependencias, cachés, temporales, configuración privada de editores, reportes generados y auxiliares locales. La excepción para `.env.example` se reserva a plantillas revisadas que solo contengan marcadores sin secretos.
+
+## Archivos presentes del Día 3
+
+La implementación disponible está en `app/database.php`, `app/config.example.php`, `public/index.php`, `public/directorio.php`, `public/detalle.php`, `public/afirmacion.php` y `public/assets/`. El esquema y la semilla están en `database/schema.sql` y `database/seed.sql`; las migraciones incrementales están en `database/migrations/`. `docs/bitacora-dia3.md` registra avances y pruebas. La estructura de implementación descrita arriba sigue siendo una propuesta de organización, no evidencia de que todas sus carpetas existan.

@@ -105,3 +105,7 @@ Todos los invariantes (INV-1 a INV-8) deben aparecer en los tres documentos sigu
 | `docs/validacion.md` | Tabla de trazabilidad: invariante, requisito, criterio existente, elemento de diseño, mecanismo, prueba prevista y estado. |
 
 Ningún invariante puede quedar sin cobertura en los tres documentos al cierre del Día 2.
+
+## Representación implementada en el Día 3
+
+El catálogo conserva EV-1 a EV-7. El campo `estado_evidencia_original` conserva EV-1 a EV-6 y `estado_evidencia` refleja EV-7 tras la atestación vinculada a esa versión. La vigencia se registra por separado. Una corrección crea una nueva versión VIG-2 sin atestación heredada. La excepción de persona real y la garantía completa de revisión temporal siguen pendientes de implementación y verificación.
