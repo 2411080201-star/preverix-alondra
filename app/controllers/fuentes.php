@@ -16,7 +16,7 @@ function urlSegura(string $valor): ?string
 $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(32));
 $mensaje = $_SESSION['fuentes_mensaje'] ?? null;
 unset($_SESSION['fuentes_mensaje']);
-$campos = ['referencia','autor','seccion','procedencia','fecha_consulta','fecha_dato','origen','codigo_demo'];
+$campos = ['referencia','autor','seccion','procedencia','fecha_consulta','fecha_dato','origen','codigo_demo','tipo_extractor'];
 $datos = array_fill_keys($campos, '');
 $datos += ['publica'=>'0','oficial'=>'0','simulada'=>'0'];
 $errores = [];
@@ -71,6 +71,7 @@ try {
                 elseif ($origen['es_simulada'] && $datos['simulada']!=='1') $errores[]='El origen simulado debe conservar su clasificación.';
             }
         }
+        if (!in_array($datos['tipo_extractor'],['','profesional','tercero'],true)) $errores[]='Tipo de fuente no válido.';
         if (!$errores) {
             guardarFuente($pdo,$datos);
             $_SESSION['fuentes_mensaje'] = 'La fuente se registró correctamente.';

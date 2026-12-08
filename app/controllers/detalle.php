@@ -26,8 +26,8 @@ if (!is_string($tipo) || !in_array($tipo, ['cargo','persona','vinculo','organiza
     try {
         $pdo = conectar();
         $id = (int) $idTexto;
-        $consultas = ['cargo'=>'SELECT * FROM cargos WHERE id_cargo=:id','persona'=>'SELECT * FROM personas WHERE id_persona=:id',
-            'vinculo'=>"SELECT v.*, CONCAT(p.nombre,' → ',COALESCE(c.titulo_original,'Sin cargo conocido')) AS nombre FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona LEFT JOIN cargos c ON c.id_cargo=v.id_cargo WHERE v.id_vinculo=:id",
+        $consultas = ['cargo'=>'SELECT * FROM cargos WHERE id_cargo=:id','persona'=>'SELECT *,COALESCE(alias_literal,nombre) AS nombre FROM personas WHERE id_persona=:id',
+            'vinculo'=>"SELECT v.*, CONCAT(COALESCE(p.alias_literal,p.nombre),' → ',COALESCE(c.titulo_original,'Sin cargo conocido')) AS nombre FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona LEFT JOIN cargos c ON c.id_cargo=v.id_cargo WHERE v.id_vinculo=:id",
             'organizacion'=>'SELECT razon_social AS nombre FROM organizaciones WHERE id_organizacion=:id',
             'sede'=>'SELECT *,denominacion AS nombre FROM sedes WHERE id_sede=:id'];
         $consulta=$pdo->prepare($consultas[$tipo]);
@@ -38,10 +38,10 @@ if (!is_string($tipo) || !in_array($tipo, ['cargo','persona','vinculo','organiza
             $error = 'No se encontró el registro solicitado.';
         } else {
             $columna='id_sujeto_'.$tipo;
-            $titulares=$tipo==='cargo' ? filas($pdo,'SELECT p.nombre,p.id_persona FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona WHERE v.id_cargo=?',[$id]) : [];
+            $titulares=$tipo==='cargo' ? filas($pdo,'SELECT COALESCE(p.alias_literal,p.nombre) AS nombre,p.id_persona FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona WHERE v.id_cargo=?',[$id]) : [];
             $respaldo=empty($entidad['id_fuente_respaldo']) ? null : (filas($pdo,'SELECT * FROM fuentes WHERE id_fuente=?',[$entidad['id_fuente_respaldo']])[0] ?? null);
-            $consulta = $pdo->prepare("SELECT * FROM afirmaciones WHERE sujeto_tipo = :tipo AND $columna = :id ORDER BY id_afirmacion_raiz, version DESC");
-            $consulta->execute(['tipo'=>$tipo,'id'=>$id]);
+            $consulta = $pdo->prepare("SELECT a.*,d.sujeto,d.texto_literal,d.idioma,d.traduccion_es FROM afirmaciones a LEFT JOIN extraccion_detalles d USING(id_afirmacion) LEFT JOIN vinculos v ON v.id_vinculo=a.id_sujeto_vinculo WHERE (a.sujeto_tipo = :tipo AND a.$columna = :id) OR (d.id_afirmacion IS NOT NULL AND ".($tipo==='persona'?'v.id_persona':($tipo==='cargo'?'v.id_cargo':'NULL'))."=:relacionado) ORDER BY id_afirmacion_raiz, version DESC");
+            $consulta->execute(['tipo'=>$tipo,'id'=>$id,'relacionado'=>$id]);
             foreach ($consulta->fetchAll() as $fila) {
                 $grupos[$fila['id_afirmacion_raiz']][] = $fila;
             }

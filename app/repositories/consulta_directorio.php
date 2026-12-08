@@ -15,10 +15,10 @@ function consultarDirectorio(PDO $pdo, string $busqueda, array $filtros): array
     $paramsPersona = [];
     if ($busqueda !== '') {
         $patron = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $busqueda) . '%';
-        $whereCargo[] = "(c.titulo_original LIKE :titulo ESCAPE '!' OR EXISTS (SELECT 1 FROM vinculos vb JOIN personas pb ON pb.id_persona=vb.id_persona WHERE vb.id_cargo=c.id_cargo AND pb.nombre LIKE :nombre ESCAPE '!'))";
+        $whereCargo[] = "(c.titulo_original LIKE :titulo ESCAPE '!' OR EXISTS (SELECT 1 FROM vinculos vb JOIN personas pb ON pb.id_persona=vb.id_persona WHERE vb.id_cargo=c.id_cargo AND CONCAT_WS(' ',pb.alias_literal,pb.nombre) LIKE :nombre ESCAPE '!'))";
         $paramsCargo['titulo'] = $patron;
         $paramsCargo['nombre'] = $patron;
-        $wherePersona[] = "(p.nombre LIKE :nombre ESCAPE '!' OR EXISTS (SELECT 1 FROM vinculos vb JOIN cargos cb ON cb.id_cargo=vb.id_cargo WHERE vb.id_persona=p.id_persona AND cb.titulo_original LIKE :titulo ESCAPE '!'))";
+        $wherePersona[] = "(CONCAT_WS(' ',p.alias_literal,p.nombre) LIKE :nombre ESCAPE '!' OR EXISTS (SELECT 1 FROM vinculos vb JOIN cargos cb ON cb.id_cargo=vb.id_cargo WHERE vb.id_persona=p.id_persona AND cb.titulo_original LIKE :titulo ESCAPE '!'))";
         $paramsPersona['nombre'] = $patron;
         $paramsPersona['titulo'] = $patron;
     }
@@ -54,11 +54,11 @@ function consultarDirectorio(PDO $pdo, string $busqueda, array $filtros): array
         $wherePersona[] = 'a.id_afirmacion IS NOT NULL';
     }
     $sqlCargo = "SELECT c.*, a.id_afirmacion, a.atributo AS atributo_evidencia, a.valor AS valor_evidencia, a.estado_evidencia, a.estado_evidencia_original, a.estado_vigencia AS vigencia_evidencia,
-        (SELECT GROUP_CONCAT(DISTINCT p.nombre ORDER BY p.nombre SEPARATOR ', ') FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona WHERE v.id_cargo=c.id_cargo) AS titulares
+        (SELECT GROUP_CONCAT(DISTINCT COALESCE(p.alias_literal,p.nombre) ORDER BY p.nombre SEPARATOR ', ') FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona WHERE v.id_cargo=c.id_cargo) AS titulares
         FROM cargos c
         LEFT JOIN afirmaciones a ON a.id_afirmacion=(SELECT MAX(id_afirmacion) FROM afirmaciones WHERE id_sujeto_cargo=c.id_cargo AND sujeto_tipo='cargo' AND es_historico=0" . $condicionAfirmacion . ")
         " . ($whereCargo ? 'WHERE ' . implode(' AND ', $whereCargo) : '') . " ORDER BY c.titulo_original, c.id_cargo";
-    $sqlPersona = "SELECT p.*, a.id_afirmacion, a.atributo AS atributo_evidencia, a.valor AS valor_evidencia, a.estado_evidencia, a.estado_evidencia_original, a.estado_vigencia AS vigencia_evidencia,
+    $sqlPersona = "SELECT p.*, COALESCE(p.alias_literal,p.nombre) AS nombre, a.id_afirmacion, a.atributo AS atributo_evidencia, a.valor AS valor_evidencia, a.estado_evidencia, a.estado_evidencia_original, a.estado_vigencia AS vigencia_evidencia,
         (SELECT GROUP_CONCAT(DISTINCT c.titulo_original ORDER BY c.titulo_original SEPARATOR ', ') FROM vinculos v JOIN cargos c ON c.id_cargo=v.id_cargo WHERE v.id_persona=p.id_persona) AS cargos_vinculados
         FROM personas p
         LEFT JOIN afirmaciones a ON a.id_afirmacion=(SELECT MAX(id_afirmacion) FROM afirmaciones WHERE id_sujeto_persona=p.id_persona AND sujeto_tipo='persona' AND es_historico=0" . $condicionAfirmacion . ")

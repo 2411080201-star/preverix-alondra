@@ -22,7 +22,7 @@ try {
     New-Item -ItemType Directory -Path $base | Out-Null
     & (Join-Path $mysql 'mysql_install_db.exe') "--datadir=$data" "--port=$dbPort" "--password=$env:PREVERIX_QA_SECRET" --silent
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo inicializar la instancia aislada.' }
-    $db=Start-Process (Join-Path $mysql 'mysqld.exe') -ArgumentList @('--no-defaults', ('--datadir="'+$data+'"'),('--basedir="'+(Join-Path $Xampp 'mysql')+'"'),"--port=$dbPort",'--bind-address=127.0.0.1','--max-connections=24','--innodb-buffer-pool-size=32M') -WindowStyle Hidden -PassThru
+    $db=Start-Process (Join-Path $mysql 'mysqld.exe') -ArgumentList @('--no-defaults', ('--datadir="'+$data+'"'),('--basedir="'+(Join-Path $Xampp 'mysql')+'"'),"--port=$dbPort",'--bind-address=127.0.0.1','--max-connections=24','--innodb-buffer-pool-size=32M') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $base 'mysql-out.log') -RedirectStandardError (Join-Path $base 'mysql-err.log')
     $web=Join-Path $base 'web'
     New-Item -ItemType Directory -Path "$web\app" -Force | Out-Null
     Get-ChildItem (Join-Path $repo 'app') -Exclude 'config.php' | Copy-Item -Destination "$web\app" -Recurse
@@ -45,6 +45,8 @@ try {
     }
     & $php (Join-Path $PSScriptRoot 'dia3.php') verificar
     if ($LASTEXITCODE -ne 0) { throw 'Falló la validación aislada.' }
+    & $php (Join-Path $PSScriptRoot 'dia3.php') dia4
+    if ($LASTEXITCODE -ne 0) { throw 'Falló el verificador en la instancia aislada.' }
     Get-ChildItem (Join-Path $repo 'app'),(Join-Path $repo 'public'),$PSScriptRoot -Recurse -Filter '*.php' | ForEach-Object {
         & $php -l $_.FullName | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Sintaxis incorrecta en $($_.Name)" }

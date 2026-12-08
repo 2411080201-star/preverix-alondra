@@ -23,8 +23,13 @@ function importar(PDO $p,string $archivo): void {
         if (str_starts_with($s,'DELIMITER ')) { $delim=substr($s,10); continue; }
         $sql.=$linea;
         if (str_ends_with($s,$delim)) {
+            // Las rutinas de la semilla retornan conjuntos adicionales en MariaDB/mysqlnd.
+            $p->setAttribute(PDO::ATTR_EMULATE_PREPARES,true);
             $q=$p->query(substr(rtrim($sql),0,-strlen($delim)));
-            $q->closeCursor(); $sql='';
+            do { if ($q->columnCount()) $q->fetchAll(); } while ($q->nextRowset());
+            $q->closeCursor();
+            $p->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
+            $sql='';
         }
     }
     if (trim($sql)!=='') throw new RuntimeException('SQL incompleto.');
@@ -114,9 +119,21 @@ try {
         importar($p,$repo.'/database/permisos-dia3.sql');
         file_put_contents($fixture,str_replace('preverix_db','preverix_qa_vacia',file_get_contents($repo.'/database/permisos-dia3.sql')));
         importar($p,$fixture);
+        importar($p,$repo.'/database/migrations/004_motor_ia.sql');
+        file_put_contents($fixture,str_replace('preverix_db','preverix_qa_vacia',file_get_contents($repo.'/database/migrations/004_motor_ia.sql')));
+        importar($p,$fixture);
         $cfg=['host'=>'127.0.0.1','port'=>$port,'database'=>'preverix_db','username'=>'preverix_app','password'=>getenv('PREVERIX_QA_APP')];
         file_put_contents($base.'/web/app/config.php','<?php return '.var_export($cfg,true).';');
         echo "OK instalación nueva de esquema, semilla y permisos\n"; exit;
+    }
+    if ($argv[1]==='dia4') {
+        $p=db(); importar($p,$repo.'/database/fuentes-dia4.sql');
+        putenv("PREVERIX_DB_PORT=$port");
+        putenv('PREVERIX_DB_HOST=127.0.0.1');
+        putenv('PREVERIX_DB_NAME=preverix_db');
+        putenv('PREVERIX_DB_USER=preverix_app');
+        putenv('PREVERIX_DB_PASSWORD='.getenv('PREVERIX_QA_APP'));
+        require __DIR__.'/dia4.php';
     }
     if ($argv[1]==='demostracion') {
         $p=db(); $p->exec('USE preverix_qa_vacia');
@@ -152,9 +169,9 @@ try {
         exit;
     }
     $p=db();$p->exec('USE preverix_db'); $a=db(false);$a->exec('USE preverix_db');
-    check(n($p,"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=database() AND engine='InnoDB'")===19 &&
-        n($p,"SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=database()")===17 &&
-        n($p,"SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema=database()")===6,'inventario InnoDB, 17 triggers y 6 procedimientos');
+    check(n($p,"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=database() AND engine='InnoDB'")===21 &&
+        n($p,"SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=database()")===19 &&
+        n($p,"SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema=database()")===7,'inventario de 21 tablas InnoDB, 19 triggers y 7 procedimientos');
     foreach (['organizaciones'=>1,'expedientes'=>1,'fuentes'=>6,'cargos'=>10,'personas'=>8,'vinculos'=>8,'celdas_matriz'=>9,'acciones'=>6] as $t=>$min) check(n($p,"SELECT COUNT(*) FROM $t")===$min,'semilla '.$t);
     check(n($p,'SELECT COUNT(*) FROM afirmaciones')>=25 && n($p,'SELECT COUNT(DISTINCT estado_evidencia) FROM afirmaciones')===7
         && n($p,'SELECT COUNT(DISTINCT estado_vigencia) FROM afirmaciones')===3,'semilla V5 cubre siete estados y tres vigencias');

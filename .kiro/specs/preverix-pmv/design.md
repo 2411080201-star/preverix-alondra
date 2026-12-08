@@ -1847,3 +1847,14 @@ Las pruebas de integración se implementan como pruebas manuales documentadas en
 | R-15 | C-05 | `ejecuciones`, `registros_ejecucion` | `EjecucionRepository`; `resultado_parcial` JSON; reanudación por `id_ejecucion` |
 | R-16 | C-06 | `acciones`, `ejecuciones`, `celdas_matriz` | `EstrategaService` vía n8n; pertinencia/confianza independientes; plan parcial si sin auditoría completa |
 | R-17 | C-06 | `ejecuciones`, `acciones`, `reportes_pdf` | PDF del plan publicado; registro de cada intento, estado, fecha y vínculo con el plan |
+
+
+## Enmienda del Día 4 · 6–7 de diciembre de 2026
+
+Para la entrega académica P-05, el contrato vigente es `app/ia/esquema.json`. Contiene únicamente afirmaciones e instrucciones_detectadas. El texto se envía como dato de usuario y el mandato personal se carga desde la versión seleccionada en prompts/. El servidor PHP valida el contrato completo, permite una corrección de esquema y decide cada estado EV y VIG. Cada intento al proveedor consume una unidad reservada en ejecuciones. El límite de tres permite la contingencia de cuota y una corrección; una secuencia normal tiene una llamada y como máximo una corrección. Una segunda extracción idéntica revalida la respuesta genuina registrada.
+
+**Persistencia.** La migración 004 añade tipo y texto de fuente, alias literal de la persona simulada, detalles de extracción y descartes. Los tipos académicos de las tres fuentes son independientes de su indicador de oficialidad real. El alias permite consultar los nombres publicados en las muestras respetando el nombre canónico Persona Simulada NNN. Las revisiones de fecha conservan tipo y texto. Experiencia se registra como atributo de persona. Vacante se materializa con un cargo identificable por la fuente y sin vínculo. Las nuevas versiones comienzan en VIG-2 según el diseño original. La clasificación EV-1 del caso A pertenece a la simulación DEMO.
+
+**Transacciones.** El procedimiento insertar_extraida participa en la transacción del lote e inserta identidad, afirmación y detalle con FK. PHP serializa la creación de sujetos sobre el expediente único. La clave única combina fuente y huella de la tupla normalizada. Los duplicados quedan en descartes con VR-7. Un error de base de datos revierte el lote. Las ejecuciones conservarán los resultados completos de las pasadas exitosas.
+
+**MCP de esta entrega.** El SDK oficial expone buscar_cargos y ver_afirmaciones por stdio con consultas parametrizadas y el usuario mcp_reader. El alcance de esta guía comprende estas dos herramientas. El plan histórico de seis herramientas y los componentes posteriores se conservan en el diseño original.

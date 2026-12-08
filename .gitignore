@@ -48,7 +48,8 @@ node_modules/
 /public/reportes/*.pdf
 
 # Configuración privada de editores
-.vscode/
+.vscode/*
+!.vscode/mcp.json
 .idea/
 *.suo
 *.user

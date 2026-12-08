@@ -114,3 +114,48 @@ El alcance excluye múltiples clientes, extracción masiva, perfiles de redes so
 ## Asistencia utilizada
 
 Kiro asistió en la especificación y el diseño. Al alcanzar su límite mensual durante la generación de `tasks.md`, el trabajo documental continuó con Codex en Visual Studio Code, conforme a la contingencia autorizada para el Día 2.
+
+
+## Día 4 · Motor de IA
+
+La pantalla **Extraer afirmaciones** procesa fuentes del expediente. Gemini propone JSON y PHP decide sobre literalidad, inferencia, evidencia, vigencia, experiencia, vacantes, instrucciones incrustadas y duplicados. El directorio muestra los sujetos aceptados y su evidencia. La cuenta MCP accede al directorio mediante dos herramientas stdio.
+
+| Componentes | Ubicación |
+|---|---|
+| Esquema, cliente HTTP, verificador y persistencia | app/ia/ |
+| Plantilla personal versionada | prompts/extractor_v1.md |
+| Migración y tres fuentes DEMO | database/migrations/004_motor_ia.sql y database/fuentes-dia4.sql |
+| Interfaz y directorio | public/extraer.php, public/directorio.php, public/detalle.php |
+| Servidor Python y configuración de editor | mcp/ y .vscode/mcp.json |
+| Pruebas ejecutables | tests/dia4.php y tests/e5.py |
+
+### Preparación local
+
+En este equipo ya se aplicaron 003, 004, permisos y fuentes. En otra instalación con el Día 3 actualizado y la cuenta preverix_app creada, ejecutar desde la raíz con autorización administrativa:
+
+```powershell
+& C:\xampp\mysql\bin\mysql.exe -u root -p -e "source database/migrations/004_motor_ia.sql"
+& C:\xampp\mysql\bin\mysql.exe -u root -p -e "source database/fuentes-dia4.sql"
+```
+
+En instalaciones antiguas comprueba primero la columna fuentes.revision_de. Si falta, importa 003_directorio_evidencia.sql y permisos-dia3.sql antes de 004. Para instalaciones nuevas, schema.sql ya incorpora 001–003. Usa las instrucciones de instalación del Día 3, incluye sus permisos definitivos y luego 004. Conserva la base existente.
+
+1. Redacta personalmente el contenido de los seis apartados de prompts/extractor_v1.md. Para una revisión guarda extractor_v2.md, cambia EXTRACTOR_VERSION a 2 y documenta la diferencia. La plantilla vacía bloquea la llamada.
+2. Usa app/config.php para la conexión existente o las variables PREVERIX_DB_* de .env.example. PHP lee el entorno del proceso; el archivo de ejemplo sirve como inventario. Gemini utiliza GEMINI_API_KEY y GEMINI_MODEL. Groq requiere GROQ_API_KEY y un modelo compatible con JSON Schema estricto. El servicio solo intenta Groq ante una respuesta HTTP 429 con QuotaFailure identificable como cuota diaria, mensual o de crédito.
+3. Desde PowerShell en la raíz, introduce la clave sin eco e inicia PHP. Para transmitir la clave a un servidor de desarrollo que ya estaba abierto, detén ese proceso con Ctrl+C y arráncalo desde la sesión configurada.
+
+```powershell
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Clave Gemini' -AsSecureString)).Password
+$env:EXTRACTOR_VERSION = '1'
+php -d display_errors=0 -S 127.0.0.1:8000 -t public
+```
+
+Abre [Extraer afirmaciones](http://127.0.0.1:8000/extraer.php), selecciona la fuente y pulsa **Cargar fuente**. La pantalla conserva las ejecuciones anteriores para la demostración. Cada resultado identifica su proveedor y el número de ejecución.
+
+```powershell
+php tests/dia4.php
+php tests/dia4.php --gemini
+.\.venv\Scripts\python.exe tests/e5.py
+```
+
+Los candidatos de la prueba determinista se procesan con rollback. La opción --gemini persiste resultados reales y requiere que la terminal de pruebas también tenga acceso a la variable de entorno. La configuración del MCP y la secuencia de chat están en [mcp/README.md](mcp/README.md). Resultados, limitaciones, cambios y guion en [pruebas del Día 4](docs/pruebas-dia4.md), [bitácora](docs/bitacora-dia4.md) y [guion de cuatro minutos](docs/guion-video-dia4.md).

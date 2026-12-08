@@ -26,7 +26,7 @@ function vinculosDirectorio(PDO $pdo, string $busqueda, array $filtros): array
         }
     }
     if ($busqueda !== '') {
-        $criterios[] = '(LOCATE(?,p.nombre)>0 OR LOCATE(?,c.titulo_original)>0 OR LOCATE(?,v.codigo_demo)>0)';
+        $criterios[] = '(LOCATE(?,COALESCE(p.alias_literal,p.nombre))>0 OR LOCATE(?,c.titulo_original)>0 OR LOCATE(?,v.codigo_demo)>0)';
         array_push($params, $busqueda,$busqueda,$busqueda);
     }
     $estados = '';
@@ -39,7 +39,7 @@ function vinculosDirectorio(PDO $pdo, string $busqueda, array $filtros): array
         $vig = [$filtros['vigencia']];
     }
     if ($vig || $estados !== '') $criterios[] = 'a.id_afirmacion IS NOT NULL';
-    return filas($pdo, 'SELECT v.*,p.nombre,c.titulo_original,a.estado_evidencia,a.estado_evidencia_original,a.estado_vigencia
+    return filas($pdo, 'SELECT v.*,COALESCE(p.alias_literal,p.nombre) AS nombre,c.titulo_original,a.estado_evidencia,a.estado_evidencia_original,a.estado_vigencia
         FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona LEFT JOIN cargos c ON c.id_cargo=v.id_cargo
         LEFT JOIN afirmaciones a ON a.id_afirmacion=(SELECT MAX(x.id_afirmacion) FROM afirmaciones x
         WHERE x.id_sujeto_vinculo=v.id_vinculo AND x.es_historico=0'.($vig?' AND x.estado_vigencia=?':'').$estados.') '.

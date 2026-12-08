@@ -14,6 +14,7 @@
 <label>Fecha de consulta <span class="required">*</span><input name="fecha_consulta" type="date" value="<?= h($datos['fecha_consulta']) ?>" required></label>
 <label>Fecha del dato<input name="fecha_dato" type="date" value="<?= h($datos['fecha_dato']) ?>"></label>
 <label>Fuente pública<select name="publica"><option value="0" <?= $datos['publica']==='0'?'selected':'' ?>>No</option><option value="1" <?= $datos['publica']==='1'?'selected':'' ?>>Sí</option></select></label>
+<label>Tipo cuando la fuente no es oficial<select name="tipo_extractor"><option value="tercero">Tercero</option><option value="profesional" <?= $datos['tipo_extractor']==='profesional'?'selected':'' ?>>Declaración del profesional</option></select></label>
 <label>Oficial del cliente<select name="oficial"><option value="0" <?= $datos['oficial']==='0'?'selected':'' ?>>No</option><option value="1" <?= $datos['oficial']==='1'?'selected':'' ?>>Sí</option></select></label>
 <label>Fuente simulada<select name="simulada"><option value="0" <?= $datos['simulada']==='0'?'selected':'' ?>>No</option><option value="1" <?= $datos['simulada']==='1'?'selected':'' ?>>Sí</option></select></label>
 <label>Código DEMO-<input name="codigo_demo" maxlength="40" value="<?= h($datos['codigo_demo']) ?>" placeholder="DEMO-F..."></label>

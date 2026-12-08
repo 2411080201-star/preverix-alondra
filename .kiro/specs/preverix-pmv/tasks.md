@@ -221,3 +221,16 @@ Plan de los Días 3 a 6 sujeto a las guías oficiales correspondientes. Los esta
   - Archivos o módulos previstos: Acta académica y entrega audiovisual final.
   - Criterio de finalización: El acta identifica alcance, resultados, pendientes y decisión del responsable; el video final muestra el recorrido y dura como máximo 5 minutos.
   - Evidencia esperada: Acta revisada y video con duración.
+
+
+### Verificación de alcance del Día 4 · 7 de diciembre de 2026
+
+- [x] Contrato cerrado, biblioteca con plantilla v1 y rechazo comprobado de la plantilla vacía.
+- [x] Migración incremental aplicada y registro repetible comprobado para DEMO-F-A/B/C.
+- [x] Ocho reglas PHP ejercitadas con entradas controladas y MariaDB, incluyendo el único reintento de esquema, los descartes y cero altas al repetir A.
+- [x] Pantalla P-05 y comprobación HTTP de carga y bloqueo previo a Gemini.
+- [x] Dos herramientas MCP verificadas por el cliente stdio del SDK; permisos SELECT y error 1142 verificados.
+- [ ] Prompt personal definitivo, credencial de Gemini y E1–E4 usando el proveedor.
+- [ ] Capturas del chat de VS Code, veredicto E5 y video de cuatro minutos.
+
+Las casillas D4.01–D4.07 del plan previo conservan sus criterios de cierre originales, incluidos controles más amplios de reanudación, contradicciones y seis herramientas MCP. Véanse los resultados concretos en docs/pruebas-dia4.md.

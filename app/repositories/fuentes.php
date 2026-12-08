@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 function guardarFuente(PDO $pdo,array $datos): void
 {
-    $q = $pdo->prepare('INSERT INTO fuentes (url_referencia, autor, seccion, fecha_consulta, fecha_dato, id_origen_publicacion, procedencia, es_publica, es_oficial_cliente, es_simulada, codigo_demo) VALUES (:referencia, :autor, :seccion, :fecha_consulta, :fecha_dato, :origen, :procedencia, :publica, :oficial, :simulada, :codigo_demo)');
+    $q = $pdo->prepare('INSERT INTO fuentes (url_referencia, autor, seccion, fecha_consulta, fecha_dato, id_origen_publicacion, procedencia, es_publica, es_oficial_cliente, es_simulada, codigo_demo,tipo_extractor) VALUES (:referencia, :autor, :seccion, :fecha_consulta, :fecha_dato, :origen, :procedencia, :publica, :oficial, :simulada, :codigo_demo,:tipo_extractor)');
     $q->execute([
         'referencia'=>$datos['referencia'], 'autor'=>$datos['autor'] ?: null, 'seccion'=>$datos['seccion'] ?: null,
         'fecha_consulta'=>$datos['fecha_consulta'], 'fecha_dato'=>$datos['fecha_dato'] ?: null,
         'origen'=>$datos['origen'] !== '' ? (int)$datos['origen'] : null, 'procedencia'=>$datos['procedencia'],
         'publica'=>(int)$datos['publica'], 'oficial'=>(int)$datos['oficial'], 'simulada'=>(int)$datos['simulada'],
+        'tipo_extractor'=>$datos['oficial']==='1'?'cliente':($datos['tipo_extractor'] ?: 'tercero'),
         'codigo_demo'=>$datos['codigo_demo'] ?: null,
     ]);
 }
