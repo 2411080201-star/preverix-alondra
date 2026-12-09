@@ -47,12 +47,21 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Falló la validación aislada.' }
     & $php (Join-Path $PSScriptRoot 'dia3.php') dia4
     if ($LASTEXITCODE -ne 0) { throw 'Falló el verificador en la instancia aislada.' }
+    & $php (Join-Path $PSScriptRoot 'dia3.php') dia5
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la validación del Día 5 en la instancia aislada.' }
     Get-ChildItem (Join-Path $repo 'app'),(Join-Path $repo 'public'),$PSScriptRoot -Recurse -Filter '*.php' | ForEach-Object {
         & $php -l $_.FullName | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Sintaxis incorrecta en $($_.Name)" }
     }
     Write-Output 'OK sintaxis PHP completa'
     if ($Navegador) {
+        $pdf=Join-Path $base 'reporte-simulado.pdf'
+        $printProfile=Join-Path $base 'perfil-impresion'
+        $impresion=Start-Process $Navegador -WindowStyle Hidden -PassThru -ArgumentList @('--headless','--disable-gpu','--no-first-run','--no-pdf-header-footer',('--user-data-dir="'+$printProfile+'"'),('--print-to-pdf="'+$pdf+'"'),"http://127.0.0.1:$httpPort/reporte-r01.php")
+        if (!$impresion.WaitForExit(45000)) { $impresion.Kill(); throw 'Tiempo agotado al imprimir el reporte QA.' }
+        $contenidoPDF=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pdf))
+        if ([regex]::Matches($contenidoPDF,'/Type\s*/Page\b').Count -ne 1) { throw 'El reporte QA debe ocupar una página A4.' }
+        Write-Output 'OK PDF simulado de una pagina en QA'
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'mapa.html') -Destination "$web\public\qa-mapa.html"
         $perfil=Join-Path $base 'perfil'
         $dom=Join-Path $base 'mapa.html'

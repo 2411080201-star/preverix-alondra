@@ -126,6 +126,16 @@ try {
         file_put_contents($base.'/web/app/config.php','<?php return '.var_export($cfg,true).';');
         echo "OK instalación nueva de esquema, semilla y permisos\n"; exit;
     }
+    if ($argv[1]==='dia5') {
+        // db() comprueba puerto y datadir de la instancia desechable antes de escribir.
+        $p=db();
+        $p->exec('USE preverix_db');
+        importar($p,$repo.'/database/migrations/005_plan_r01.sql');
+        require __DIR__.'/dia5-r01.php';
+        require __DIR__.'/dia5-a2.php';
+        require __DIR__.'/dia5-informes.php';
+        exit;
+    }
     if ($argv[1]==='dia4') {
         $p=db(); importar($p,$repo.'/database/fuentes-dia4.sql');
         putenv("PREVERIX_DB_PORT=$port");

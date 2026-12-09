@@ -1,5 +1,29 @@
 # Design Document
 
+## Enmienda del Día 5 · Informes de n8n
+
+La sección 5 del Documento 5 se implementa mediante el auditor PHP existente y un flujo manual de cinco nodos. El IF deriva a Gemini cuando hay vacíos y al guardado directo cuando no los hay. Gemini resume los datos del auditor en cinco líneas. La aplicación recibe el resumen por POST autenticado en `public/api/informe.php`, valida hasta 1000 caracteres Unicode y lo inserta como dato parametrizado con fecha UTC en `informes_auditoria`. La migración 006 añade esta tabla. Una clave única de ejecución evita duplicar informes por reintentos y la pantalla del auditor muestra el texto escapado. El flujo exportado excluye las credenciales. La instancia local de Docker usa host.docker.internal para acceder al PHP de Windows.
+
+## Enmienda del Día 5 · Estratega R01 y reporte (ruta B)
+
+Para C-06/P-07, el agente de VS Code consulta MCP en modo lectura con `prompts/estratega_v2.md`. PHP recibe el JSON en `importar-plan.php` y exige las tres propiedades de raíz y los ocho campos por paso del contrato del Documento 5. Valida tipos, numeración consecutiva, cinco a ocho pasos, al menos una cita por paso y la advertencia literal. Busca los seis hitos mediante expresiones sobre `accion`. La vista muestra qué pasos coinciden con cada hito y una persona comprueba que sus textos cubran los hitos en contexto. Un paso puede cubrir varios. Esta comprobación usa los campos oficiales sin añadir propiedades al JSON.
+
+El destino debe coincidir con un código de cargo citado o con un canal oficial registrado. Las citas se resuelven a versiones vigentes en el historial de versiones. La vigencia temporal (por ejemplo VIG-2) se muestra por separado. La pertinencia es alta, media o baja según la propuesta. La confianza corresponde al origen EV-1 a EV-6 de la cita principal del destino y se conserva por separado de la atestación EV-7. EV-5/EV-6 como respaldo principal exige una tarea de verificación. La revisión humana comprueba el sentido del texto libre, incluidas las referencias a personas, la vigencia pendiente y el alcance de los datos simulados.
+
+La revisión conserva una huella en sesión. La confirmación explícita con CSRF vuelve a validar y comprueba que la ficha, la evidencia y el mapa coincidan con lo revisado. La migración 005 añade la clave única de aceptación a `ejecuciones`, tres columnas de evidencia a `acciones` y la relación `accion_citas`. La publicación, las acciones pendientes y sus citas se guardan en una transacción. Repetir el mismo envío devuelve el ID de la publicación existente. Las acciones manuales y las versiones de evidencia se conservan.
+
+`reporte-r01.php?id=…` presenta la instantánea aceptada con ficha, mapa, vacíos, plan, citas y advertencia. La impresión A4 del navegador permite guardar el PDF. Aceptar la propuesta registra acciones pendientes. El hito comercial R01 requiere recibir una RFQ oficial.
+
+## Enmienda del Día 5 · Auditor y mapa (ruta B)
+
+Para esta etapa, C-05 y P-06 siguen la sección 3 del Documento 5. PHP evalúa las nueve celdas del expediente en una lectura consistente. La vista y el endpoint GET `/api/auditoria.php` comparten `auditarMatriz()`. Se conserva el mapa funcional de nodos del Día 3. Cada celda del mapa de cobertura enlaza sus cargos y las versiones actuales que contribuyeron al conteo.
+
+El contrato 2 devuelve celdas evaluadas, cubiertas, pendientes, vacíos con motivo y tarea, y `declaracion_exhaustividad=false`. Añade las nueve celdas con su estado, los cargos sin ubicar y el mensaje de cierre. «Cubiertas» enumera las celdas con evidencia del cliente. Una matriz incompleta produce un error. La evaluación es síncrona, usa cero llamadas a modelos y prescinde de ejecución persistida, presupuesto y reanudación. El proceso de investigación manual del D0 conserva su propio estado.
+
+La ubicación procede de la familia y el nivel estructurados del cargo. Las afirmaciones actuales del cargo y de un vínculo que lo identifica aportan evidencia. Cada versión contribuye una vez. El origen EV-1 a EV-6 determina el estado público y EV-7 identifica por separado la atestación. El auditor consume la clasificación registrada y nunca deriva corroboración del número de filas. La falta de familia o nivel queda visible para revisión humana.
+
+El texto oficial exige EV-1 o EV-3 con VIG-1 para «Con evidencia del cliente» y describe «Evidencia parcial» mediante EV-2 o EV-4. Deja sin regla explícita una celda con solo EV-1 o EV-3 en VIG-2. **Criterio local aplicado:** clasificarla como «Evidencia parcial» y pedir verificación temporal. En la base del Día 4 esto afecta a Materiales y almacenes × profesional. Con una afirmación EV-1 o EV-3 en VIG-1 prevalece «Con evidencia del cliente». La aplicabilidad «no» tiene precedencia sobre toda evidencia.
+
 ## Estado de implementación del Día 3
 
 El diseño original se conserva como referencia para las siguientes etapas. La implementación utiliza PHP sobre XAMPP y MariaDB 10.4.32 con 19 tablas. P1 es la ficha, P2 el directorio, P3 el detalle con historial y P4 el registro, corrección y atestación. Las siete pantallas y los servicios descritos más abajo reflejan el diseño previo y las etapas posteriores.

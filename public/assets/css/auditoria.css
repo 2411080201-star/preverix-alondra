@@ -1,0 +1,12 @@
+.table-wrap { overflow-x: auto; }
+.cobertura { width: 100%; border-spacing: .4rem; }
+.cobertura th { text-align: left; padding: .5rem; }
+.cobertura td { border-radius: .5rem; }
+.cobertura a { display: block; padding: .85rem; color: #193c37; }
+.neutra { background: #e7eaec; }
+.vacia { background: #fadbd7; }
+.sugerida { background: #f9e8b9; }
+.parcial { background: #dbeaf4; }
+.confirmada { background: #ccead6; }
+.card article + article { border-top: 1px solid #d6dfdb; }
+.card li { margin: .55rem 0; overflow-wrap: anywhere; }

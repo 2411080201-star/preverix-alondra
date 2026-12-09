@@ -1,0 +1,16 @@
+.main { overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; border: 1px solid #b4c9c2; padding: .4rem; }
+@page { size: A4; margin: 9mm; }
+@media print {
+    .sidebar, .imprimir { display: none; }
+    body, .layout, .main { display: block; background: white; margin: 0; padding: 0; min-height: 0; }
+    .main { font: 9pt/1.16 Arial, sans-serif; color: black; }
+    .main .card { padding: 0; margin: 2mm 0; border: 0; box-shadow: none; }
+    .main h1 { font-size: 16pt; margin: 0; }
+    .main h2 { font-size: 11pt; margin: 2mm 0 1mm; }
+    .main p, .main li, .main td, .main th { font-size: inherit; line-height: inherit; margin: .6mm 0; }
+    .main ul, .main ol { margin: 1mm 0; padding-left: 6mm; }
+    .main th, .main td { padding: 1mm; }
+    li { break-inside: avoid; }
+}

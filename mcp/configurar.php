@@ -14,4 +14,5 @@ if (!$archivo) throw new RuntimeException('No se pudo reservar .env.mcp');
 fwrite($archivo, "MCP_DB_PASSWORD=$clave\n");
 fclose($archivo);
 $db->exec(str_replace('__HASH_LOCAL__',$hash,$sql));
+$db->exec(file_get_contents(__DIR__.'/../database/mcp-lectura-dia5.sql'));
 echo "Cuenta creada. Credencial local en .env.mcp\n";
