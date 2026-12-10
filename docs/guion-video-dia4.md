@@ -25,3 +25,7 @@
 - [ ] Verificar el commit que identifica la entrega revisada, la identificación del equipo y el audio. Mantener cerrados archivos y terminales que muestren claves.
 - [x] Ensayar las dos llamadas reales en el chat y comprobar el rechazo del INSERT con `mcp_reader`.
 - [ ] Grabar E5 y registrar el enlace al video en la bitácora.
+
+
+
+
