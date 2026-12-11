@@ -1,0 +1,9 @@
+﻿PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+
+.....................                                             21 / 21 (100%)
+
+Time: 00:00.004, Memory: 26.00 MB
+
+OK (21 tests, 46 assertions)

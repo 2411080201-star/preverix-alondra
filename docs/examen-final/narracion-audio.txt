@@ -1,0 +1,13 @@
+Inicio de la grabación del examen EXF-0201. Mostramos la fecha y hora actual del sistema en el escritorio y la página principal de PREVERIX en http://127.0.0.1:8001/. El entorno local está limpio y operativo.
+
+Comenzamos con la parte P1: base de datos y registro de fuentes. Registramos la fuente con el código DEMO-F-EXF-0201, procedencia en portal de empleo, fecha de consulta actual, tipo tercero y marcada como simulada. Explicamos cómo se tratan las observaciones O1 a O4 mediante formularios normales, preservando O2 como antecedente histórico anual y O3 como sugerencia EV-5. Dejamos listo el script SQL inv4.sql para demostrar la restricción de fecha de consulta en INV-4 sin ejecutarlo en vivo.
+
+Pasamos a la parte P2: extractor y regla VR-9. Ejecutamos la extracción del texto completo de la fuente EXF-0201. Mostramos la exportación de la respuesta original y los descartes reales registrados mediante VR-8 y VR-9, filtrando correos y celulares personales para cumplir con el invariante de privacidad INV-8.
+
+Continuamos con la parte P3: agente y plan comercial. Identificamos el panel MCP de solo lectura y mostramos la consulta literal preparada sobre los datos de contacto de DEMO-P-11, explicando por qué las herramientas MCP restringen dicha información. Presentamos la estructura JSON del plan comercial R01 y los vacíos detectados.
+
+Avanzamos a la parte P4: auditoría de la release. Ejecutamos en la terminal de PowerShell la suite de PHPUnit con el comando php phpunit.phar tests, comprobando que las veintiuna pruebas y cuarenta y seis aserciones pasan exitosamente. Mostramos el historial de Git con prefijo de proveedor sin revelar secretos, los privilegios SHOW Grants de las bases de datos y la verificación del túnel web público abierto en una ventana de incógnito.
+
+Llegamos a la parte P5: decisiones personales y análisis retrospectivo. Revisamos el commit aad424c del Día 2 y su especificación técnica. Fundamentamos nuestra decisión personal de aplicar descarte estricto VR-9 desde la ingesta, evitando almacenar datos de contacto conforme a la Ley Número 29733 e INV-8, y rechazando la automatización de ofertas sobre antecedentes no contrastados. Analizamos el flujo n8n con sus nodos Auditor PREVERIX y Hay vacíos, detallando el orden de archivos que requeriría la versión 1.1 sin alterar el PMV actual. Mencionamos el error auténtico con la caché de PHPUnit y su resolución local, así como los dos prompts literales de IA utilizados y la autorización especial de la docente para el uso de audio femenino sintético en la narración.
+
+Cierre de la grabación del examen EXF-0201. Verificamos la hora de cierre en el reloj del sistema, el cumplimiento del tiempo objetivo y el estado limpio del repositorio. Fin de la narración.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/Support/ScriptedPdo.php';
 require_once __DIR__.'/../app/validators/plan_r01.php';
 
-final class PlanR01Test extends PHPUnit_Framework_TestCase
+final class PlanR01Test extends \PHPUnit\Framework\TestCase
 {
     private const PLAN_VALIDO = <<<'JSON'
 {

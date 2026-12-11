@@ -22,7 +22,7 @@ function sujetosDirectorio(PDO $pdo): array
         'organizacion'=>"SELECT id_organizacion AS id, razon_social AS nombre, 0 AS simulada FROM organizaciones ORDER BY razon_social",
         'sede'=>"SELECT id_sede AS id, denominacion AS nombre, es_simulada AS simulada FROM sedes ORDER BY denominacion",
         'cargo'=>"SELECT id_cargo AS id, titulo_original AS nombre, es_simulado AS simulada FROM cargos ORDER BY titulo_original",
-        'persona'=>"SELECT id_persona AS id, nombre, es_simulada AS simulada FROM personas ORDER BY nombre",
+        'persona'=>"SELECT id_persona AS id, CONCAT(id_demo,' · ',nombre) AS nombre, es_simulada AS simulada FROM personas ORDER BY nombre",
         'vinculo'=>"SELECT v.id_vinculo AS id, CONCAT(v.codigo_demo, ' · ', p.nombre) AS nombre, 1 AS simulada FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona ORDER BY v.id_vinculo",
     ];
     foreach ($consultas as $tipo => $sql) $sujetos[$tipo] = $pdo->query($sql)->fetchAll();

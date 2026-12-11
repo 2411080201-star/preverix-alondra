@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>EXF-0201 · Preparar formularios</title>
+<style>body{font:17px system-ui;max-width:58rem;margin:2rem auto;padding:0 1rem;color:#172b36}li{margin:.8rem 0}details{margin:.25rem 0}pre{white-space:pre-wrap}a{color:#075486}</style>
+<h1>EXF-0201 · Formularios de P1</h1>
+<p>Arrastra <a id="marcador">Rellenar EXF-0201</a> a la barra de favoritos del navegador. Abre un formulario desde la lista y pulsa ese favorito. Revisa los datos. Solo el botón original de la aplicación registra la fila.</p>
+<p>Antes de grabar puedes rellenar la fuente. Durante la toma, abre y rellena cada formulario después de registrar el anterior. La fuente y cada afirmación renuevan el token CSRF. Si ya abriste una pestaña del siguiente paso, recarga ese formulario GET antes de rellenarlo. Si el navegador bloquea el favorito, despliega «Campos para copiar».</p>
+<ol id="pasos"></ol>
+<p><a href="fuente_EXF-0201.txt" target="_blank">Texto íntegro O1–O6 para el extractor</a></p>
+<script>
+const base='http://127.0.0.1:8001';
+const referencia='docs/examen-final/fuente_EXF-0201.txt';
+const codigo='DEMO-F-EXF-0201';
+const titulo='Head of Maintenance Planning';
+const pasos=[
+ {id:'fuente',ruta:'/fuentes.php',nombre:'Fuente',campos:{referencia,procedencia:'Portal de empleo simulado',fecha_consulta:'HOY_LIMA',fecha_dato:'',autor:'',seccion:'',origen:'',publica:'0',tipo_extractor:'tercero',oficial:'0',simulada:'1',codigo_demo:codigo}},
+ {id:'cargo',ruta:'/alta.php?tipo=cargo',nombre:'Cargo vacante',campos:{titulo_original:titulo,idioma:'en',traduccion_es:'Jefe de Planificación de Mantenimiento',familia_funcional:'',nivel:'',simulado:'1',fuente:{etiqueta:'Simulada · '+referencia},codigo_demo:'DEMO-C-EXF-0201'}},
+ ...[['07','701'],['11','711']].map(([n,alias])=>({id:'p'+n,ruta:'/alta.php?tipo=persona',nombre:'Persona DEMO-P-'+n,campos:{nombre:'Persona Simulada '+alias,codigo_demo:'DEMO-P-'+n}})),
+ ...[
+ ['O1','cargo',titulo,'vacante','Las Bambas busca Head of Maintenance Planning para su operación en Apurímac.','EV-4'],
+ ['O2','persona','DEMO-P-07 · Persona Simulada 701','cargo_anterior','Jefe de Confiabilidad hasta 2024 (antecedente histórico, precisión anual).','EV-4'],
+ ['O3','persona','DEMO-P-07 · Persona Simulada 701','posible_rol_compras','Según colegas, DEMO-P-07 sería quien aprueba las compras de revestimientos de PRFV.','EV-5'],
+ ['O4','persona','DEMO-P-11 · Persona Simulada 711','experiencia','12 años de experiencia en mantenimiento de chancadoras.','EV-4']
+ ].map(([id,tipo,sujeto,atributo,valor,evidencia])=>({id,ruta:'/afirmacion.php',nombre:id+' · '+atributo,campos:{tipo,sujeto:{etiqueta:(tipo==='persona'?'Persona':'Cargo')+' · '+sujeto+' · Simulado'},atributo,valor,fuente:{etiqueta:codigo+' · '+referencia},evidencia,vigencia:'VIG-2',justificacion:''}}))
+];
+function rellenar(base,pasos){
+ const paso=pasos.find(p=>location.hash==='#EXF-0201-'+p.id && location.pathname+location.search===p.ruta);
+ if(location.origin!==base || !paso){alert('Abre el enlace del paso desde el asistente local.');return;}
+ const form=document.querySelector('form[method="post" i]');
+ if(!form){alert('No se encontró el formulario.');return;}
+ for(const [nombre,dato] of Object.entries(paso.campos)){
+   const campo=form.elements.namedItem(nombre);
+   if(!campo){alert('Falta el campo '+nombre+'. Revisa el formulario.');return;}
+   if(typeof dato==='object'){
+     const opciones=Array.from(campo.options).filter(o=>!o.disabled && o.text.trim()===dato.etiqueta);
+     if(opciones.length!==1){alert('Selecciona manualmente '+nombre+' ('+dato.etiqueta+'). Coincidencias: '+opciones.length+'. Revisa los campos restantes antes de registrar.');return;}
+     campo.selectedIndex=opciones[0].index;
+   }else{
+     campo.value=dato==='HOY_LIMA'?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()):dato;
+   }
+   campo.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ form.reportValidity();
+ form.querySelector('button[type=submit],button:not([type])')?.scrollIntoView({block:'nearest'});
+}
+const favorito=document.querySelector('#marcador');
+favorito.href='javascript:'+encodeURIComponent('('+rellenar.toString()+')('+JSON.stringify(base)+','+JSON.stringify(pasos)+');void 0');
+for(const paso of pasos){
+ const li=document.createElement('li'),a=document.createElement('a'),d=document.createElement('details'),s=document.createElement('summary'),pre=document.createElement('pre');
+ a.href=base+paso.ruta+'#EXF-0201-'+paso.id;a.target='_blank';a.rel='noopener';a.textContent=paso.nombre;
+ s.textContent='Campos para copiar';pre.textContent=Object.entries(paso.campos).map(([k,v])=>k+' = '+(v.etiqueta??(v==='HOY_LIMA'?'Fecha real de consulta en Perú':v===''?'(vacío)':v))).join('\n');
+ d.append(s,pre);li.append(a,d);document.querySelector('#pasos').append(li);
+}
+</script></html>

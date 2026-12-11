@@ -57,27 +57,27 @@ function llamarModelo(string $proveedor,string $prompt,string $texto): string {
     $partes=array_filter($data['candidates'][0]['content']['parts'] ?? [],fn($p)=>empty($p['thought']));
     return implode('',array_column($partes,'text'));
 }
-function propuestas(PDO $db,int $fuente,string $texto,int $ejecucion,string $prompt, ?callable $llamar=null): array {
+function propuestas(PDO $db,int $fuente,string $texto,int $ejecucion,string $prompt, ?callable $llamar=null, int $limite=3): array {
     $llamar ??= 'llamarModelo';
     $proveedor='Gemini';
     $invalidas=0;
-    for ($intento=0; $intento<3; $intento++) {
+    for ($intento=0; $intento<$limite; $intento++) {
         $q=$db->prepare('UPDATE ejecuciones SET llamadas_realizadas=llamadas_realizadas+1 WHERE id_ejecucion=? AND llamadas_realizadas<limite_llamadas');
         $q->execute([$ejecucion]);
         if (!$q->rowCount()) throw new DomainException('Presupuesto de llamadas agotado.');
         try { $raw=$llamar($proveedor,$prompt,$texto); }
         catch (DomainException $e) {
-            if ($proveedor==='Gemini' && $e->getCode()===429 && getenv('GROQ_API_KEY')) {
+            if ($intento+1<$limite && $proveedor==='Gemini' && $e->getCode()===429 && getenv('GROQ_API_KEY')) {
                 $proveedor='Groq';
                 $db->prepare("UPDATE ejecuciones SET resultado_parcial=? WHERE id_ejecucion=?")->execute([json_encode(['contingencia'=>'Groq por cuota de Gemini']),$ejecucion]);
                 continue;
             }
             throw $e;
         }
-        try { return [vr1Esquema($raw),$proveedor]; }
+        try { return [vr1Esquema($raw),$proveedor,$raw]; }
         catch (UnexpectedValueException $e) {
             vr8Descartar($db,$fuente,$raw,'VR-1',$e->getMessage());
-            if (++$invalidas>=2) throw $e;
+            if (++$invalidas>=2 || $intento+1===$limite) throw $e;
         }
     }
     throw new DomainException('Presupuesto de llamadas agotado.');

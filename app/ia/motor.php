@@ -17,21 +17,24 @@ function cargoExtraido(PDO $db,array $f,string $titulo,array $a,bool $vacante): 
     return (int)$db->lastInsertId();
 }
 function personaExtraida(PDO $db,array $f,string $nombre,string $texto): int {
-    if (!$f['es_simulada'] || !str_starts_with($nombre,'DEMO ') || !vr2Literal($nombre,$texto) || mb_strlen($nombre)>255)
+    $codigo = preg_match('/^DEMO-P-[0-9]+$/D', $nombre) && strlen($nombre)<=40;
+    $literal = $codigo ? preg_match('/(?<![\w-])'.preg_quote($nombre,'/').'(?![\w-])/u',$texto) : vr2Literal($nombre,$texto);
+    if (!$f['es_simulada'] || (!$codigo && !str_starts_with($nombre,'DEMO ')) || !$literal || mb_strlen($nombre)>255)
         throw new DomainException('INV-8 requiere una identidad simulada DEMO explícita.');
-    $fila=filas($db,'SELECT id_persona FROM personas WHERE alias_literal=?',[$nombre]);
+    $campo=$codigo ? 'id_demo' : 'alias_literal';
+    $fila=filas($db,"SELECT id_persona FROM personas WHERE $campo=?",[$nombre]);
     if ($fila) return (int)$fila[0]['id_persona'];
-    $n=1+(int)$db->query('SELECT MAX(CAST(RIGHT(nombre,3) AS UNSIGNED)) FROM personas')->fetchColumn();
+    $n=1+(int)$db->query('SELECT MAX(CAST(SUBSTR(nombre,-3) AS UNSIGNED)) FROM personas')->fetchColumn();
     if ($n>999) throw new DomainException('Catálogo de nombres simulados completo.');
     $db->prepare('INSERT INTO personas(id_demo,nombre,alias_literal) VALUES(?,?,?)')->execute([
-        'DEMO-P-'.substr(hash('sha256',$nombre),0,28),sprintf('Persona Simulada %03d',$n),$nombre]);
+        $codigo ? $nombre : 'DEMO-P-'.substr(hash('sha256',$nombre),0,28),sprintf('Persona Simulada %03d',$n),$codigo ? null : $nombre]);
     return (int)$db->lastInsertId();
 }
 function sujetoExtraido(PDO $db,array $f,array $a,string $texto): array {
     $tipo=$a['sujeto_tipo'];
     $campo=$a['atributo'];
     $vacante=$a['es_vacante'] || preg_match('/^\s*Vacante\s*:/iu',$texto);
-    if ($campo==='experiencia') return ['persona',personaExtraida($db,$f,$a['sujeto'],$texto)];
+    if (in_array($campo,['experiencia','cargo_anterior','posible_rol_compras'],true)) return ['persona',personaExtraida($db,$f,$a['sujeto'],$texto)];
     if ($campo==='vinculo' || ($tipo==='persona' && $campo==='titulo' && $a['estado']!=='EV-5')) {
         $nombre=$tipo==='cargo'?$a['valor']:$a['sujeto'];
         $titulo=$tipo==='cargo'?$a['sujeto']:$a['valor'];
@@ -74,10 +77,22 @@ function guardarLote(PDO $db,array $f,string $texto,array $json): array {
     $lista=$json['afirmaciones'];
     usort($lista,fn($a,$b)=>($b['atributo']==='titulo')<=>($a['atributo']==='titulo'));
     foreach ($lista as $a) {
+        if (vr9ContieneContacto($a)) {
+            $descartadas[]=vr8Descartar($db,$id,['atributo'=>$a['atributo']],'VR-9','Correo electrónico o celular en la afirmación.');
+            continue;
+        }
         $regla=null;
         if (!vr2Literal($a['texto_literal'],$texto)) { $regla='VR-2'; $motivo='El fragmento no figura en la fuente.'; }
         elseif (vr6Instruccion($a,$instrucciones,$texto)) { $regla='VR-6'; $motivo='La afirmación procede de una instrucción incrustada.'; }
-        elseif ($motivo=vr5Contexto($a,$texto)) $regla='VR-5';
+        else {
+            $contextualizada = contextualizarAntecedenteOSugerencia($a,$texto);
+            if ($contextualizada !== $a && vr9ContieneContacto($contextualizada)) {
+                $descartadas[]=vr8Descartar($db,$id,['atributo'=>$contextualizada['atributo']],'VR-9','Correo electrónico o celular en la afirmación.');
+                continue;
+            }
+            $a = $contextualizada;
+            if ($motivo=vr5Contexto($a,$texto)) $regla='VR-5';
+        }
         if ($regla) { $descartadas[]=vr8Descartar($db,$id,$a,$regla,$motivo); continue; }
         $a+=vr4Estado($a,$texto,$f['tipo']);
         $clave=vr7Clave($a);
@@ -124,7 +139,7 @@ function buscarExtraccionGuardada(PDO $db,string $clave,?int $id=null): ?array {
 function claveExtraccion(array $f,string $texto,string $prompt): string {
     return hash('sha256',$f['id_fuente']."\0".$texto."\0".$prompt);
 }
-function ejecutarExtractor(PDO $db,array $f,string $texto,bool $nueva=false,?int $repetir=null): array {
+function ejecutarExtractor(PDO $db,array $f,string $texto,bool $nueva=false,?int $repetir=null,bool $unaLlamada=false): array {
     if (!trim($texto) || strlen($texto)>60000 || !mb_check_encoding($texto,'UTF-8')) throw new DomainException('Introduce texto UTF-8 de hasta 60000 bytes.');
     if ($f['texto_fuente']!==null && $texto!==$f['texto_fuente']) throw new DomainException('El texto registrado de esta fuente debe conservarse íntegro.');
     $prompt=promptPersonal();
@@ -133,16 +148,18 @@ function ejecutarExtractor(PDO $db,array $f,string $texto,bool $nueva=false,?int
     if ($repetir!==null && !$anterior) throw new DomainException('La ejecución seleccionada no corresponde a esta fuente, texto y prompt.');
     if (!$anterior && !getenv('GEMINI_API_KEY')) throw new DomainException('Falta GEMINI_API_KEY en este proceso.');
     $inicio=['clave'=>$clave,'fuente'=>$f['codigo'],'version'=>getenv('EXTRACTOR_VERSION') ?: '1'];
-    $db->prepare("INSERT INTO ejecuciones(componente,limite_llamadas,resultado_parcial) VALUES('extractor',3,?)")->execute([json_encode($inicio,JSON_THROW_ON_ERROR)]);
+    $limite=$unaLlamada ? 1 : 3;
+    $db->prepare("INSERT INTO ejecuciones(componente,limite_llamadas,resultado_parcial) VALUES('extractor',?,?)")->execute([$limite,json_encode($inicio,JSON_THROW_ON_ERROR)]);
     $ej=(int)$db->lastInsertId();
     try {
         if ($anterior) {
             $json=vr1Esquema(json_encode($anterior['respuesta'],JSON_THROW_ON_ERROR)); $proveedor=$anterior['proveedor'];
-        } else { [$json,$proveedor]=propuestas($db,(int)$f['id_fuente'],$texto,$ej,$prompt); }
+            $original=$anterior['respuesta_original'] ?? null;
+        } else { [$json,$proveedor,$original]=propuestas($db,(int)$f['id_fuente'],$texto,$ej,$prompt,limite:$limite); }
         $db->beginTransaction();
         $resultado=guardarLote($db,$f,$texto,$json);
         $registro=['clave'=>$clave,'fuente'=>$f['codigo'],'version'=>getenv('EXTRACTOR_VERSION') ?: '1','proveedor'=>$proveedor,
-            'texto_fuente'=>$texto,'reutilizada'=>(bool)$anterior,'ejecucion_origen'=>$anterior['ejecucion'] ?? null,'respuesta'=>$json,'resultado'=>$resultado];
+            'texto_fuente'=>$texto,'reutilizada'=>(bool)$anterior,'ejecucion_origen'=>$anterior['ejecucion'] ?? null,'respuesta'=>$json,'respuesta_original'=>$original,'resultado'=>$resultado];
         $db->prepare("UPDATE ejecuciones SET estado='completado',resultado_parcial=? WHERE id_ejecucion=?")->execute([json_encode($registro,JSON_THROW_ON_ERROR),$ej]);
         $db->commit();
         return $resultado+['ejecucion'=>$ej,'proveedor'=>$proveedor];

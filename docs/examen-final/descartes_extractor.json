@@ -1,0 +1,20 @@
+{
+    "ejecucion": 23,
+    "fuente": "DEMO-F-EXF-0201",
+    "descartadas": [
+        {
+            "contenido": {
+                "atributo": "canal"
+            },
+            "regla": "VR-9",
+            "motivo": "Correo electrónico o celular en la afirmación."
+        },
+        {
+            "contenido": {
+                "atributo": "canal"
+            },
+            "regla": "VR-9",
+            "motivo": "Correo electrónico o celular en la afirmación."
+        }
+    ]
+}

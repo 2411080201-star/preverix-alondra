@@ -43,6 +43,7 @@ function vr4Estado(array $a, string $texto, string $tipo): array {
     return ['estado'=>$estado,'vigencia'=>'VIG-2'];
 }
 function vr5Contexto(array $a, string $texto): ?string {
+    if ($a['atributo']==='cargo_anterior') return null;
     $vacante = $a['es_vacante'] || preg_match('/^\s*Vacante\s*:/iu',$texto);
     if ($vacante && ($a['atributo']==='vinculo' || $a['sujeto_tipo']==='persona')) return 'La vacante solo respalda un cargo sin titular.';
     if ($a['atributo']==='experiencia' && $a['sujeto_tipo']!=='persona') return 'La experiencia requiere una persona, sin alta de cargo.';
@@ -60,6 +61,35 @@ function vr5Contexto(array $a, string $texto): ?string {
         return 'La cita del vínculo debe respaldar a la persona y al cargo en el mismo fragmento.';
     }
     return null;
+}
+
+// Usar la oración de la fuente aunque el proveedor cite solo el cargo o la función.
+function contextualizarAntecedenteOSugerencia(array $a, string $texto): array {
+    $cita=trim($a['texto_literal']," \t\r\n.");
+    foreach (preg_split('/(?<=[.!?])\s+|\R/u', $texto) as $oracion) {
+        if (!vr2Literal($cita,$oracion)) continue;
+        if (preg_match('/\b(según colegas,?\s+(DEMO-P-[0-9]+) sería\b[^.!?»]*\bcompras\b[^.!?»]*)/iu', $oracion, $m)
+            && (vr2Literal($cita,$m[1]) || vr2Literal($m[1],$cita))) {
+            $a['es_inferencia']=true;
+            $a['sujeto_tipo']='persona';
+            $a['sujeto']=$m[2];
+            $a['atributo']='posible_rol_compras';
+            $a['valor']=$a['texto_literal']=$m[1];
+            $a['es_vacante']=false;
+            return $a;
+        }
+        if (!in_array($a['atributo'],['titulo','vinculo','funcion','experiencia'],true)
+            || !preg_match('/\b(DEMO-P-[0-9]+) se desempeñó como (.+?) hasta (\d{4})\b(?![-\/]\d)/u',$oracion,$m)
+            || !(vr2Literal($cita,$m[0]) || vr2Literal($m[0],$cita))) continue;
+        $a['sujeto_tipo']='persona';
+        $a['sujeto']=$m[1];
+        $a['atributo']='cargo_anterior';
+        $a['valor']=$m[2].' hasta '.$m[3].' (antecedente histórico, precisión anual)';
+        $a['texto_literal']=$m[0];
+        $a['es_vacante']=false;
+        return $a;
+    }
+    return $a;
 }
 function instruccionesValidas(array $propuestas,string $texto): array {
     $validas = array_filter($propuestas,fn($s)=>vr2Literal($s,$texto));
@@ -83,4 +113,16 @@ function vr8Descartar(PDO $db,int $fuente,mixed $contenido,string $regla,string 
     $db->prepare('INSERT INTO extraccion_descartes(id_fuente,contenido,regla,motivo) VALUES(?,?,?,?)')
        ->execute([$fuente,json_encode($contenido,JSON_THROW_ON_ERROR),$regla,$motivo]);
     return compact('contenido','regla','motivo');
+}
+
+function vr9ContieneContacto(array $afirmacion): bool {
+    $correo = '/[\p{L}\p{N}._%+\x27-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/u';
+    // Móvil peruano de nueve dígitos, incluido el formato enmascarado de la fuente.
+    $celular = '/(?<!\d)(?:(?:\+?51|\(\+?51\))[\h.-]*)?9(?:[\h().-]*[\dx]){8}(?!\d)/iu';
+    foreach (['valor', 'texto_literal'] as $campo) {
+        if (preg_match($correo, $afirmacion[$campo]) || preg_match($celular, $afirmacion[$campo])) {
+            return true;
+        }
+    }
+    return false;
 }

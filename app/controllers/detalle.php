@@ -10,6 +10,7 @@ function enlaceSeguro(?string $url): ?string
     return in_array(strtolower($partes['scheme']), ['http', 'https'], true) ? $url : null;
 }
 require_once __DIR__.'/../views/fuente.php';
+require_once __DIR__.'/../repositories/consulta_directorio.php';
 $estados = ['EV-1'=>'Confirmado por el cliente', 'EV-2'=>'Declarado por el profesional', 'EV-3'=>'Corroborado por fuentes independientes', 'EV-4'=>'Reportado por tercero', 'EV-5'=>'Sugerido por PREVERIX', 'EV-6'=>'Pendiente o en conflicto', 'EV-7'=>'Validado por el usuario'];
 $vigencias = ['VIG-1'=>'Vigente con evidencia','VIG-2'=>'Vigencia pendiente','VIG-3'=>'Histórico'];
 $tipo = $_GET['tipo'] ?? '';
@@ -38,7 +39,7 @@ if (!is_string($tipo) || !in_array($tipo, ['cargo','persona','vinculo','organiza
             $error = 'No se encontró el registro solicitado.';
         } else {
             $columna='id_sujeto_'.$tipo;
-            $titulares=$tipo==='cargo' ? filas($pdo,'SELECT COALESCE(p.alias_literal,p.nombre) AS nombre,p.id_persona FROM vinculos v JOIN personas p ON p.id_persona=v.id_persona WHERE v.id_cargo=?',[$id]) : [];
+            $titulares=$tipo==='cargo' ? titularesActuales($pdo,$id) : [];
             $respaldo=empty($entidad['id_fuente_respaldo']) ? null : (filas($pdo,'SELECT * FROM fuentes WHERE id_fuente=?',[$entidad['id_fuente_respaldo']])[0] ?? null);
             $consulta = $pdo->prepare("SELECT a.*,d.sujeto,d.texto_literal,d.idioma,d.traduccion_es FROM afirmaciones a LEFT JOIN extraccion_detalles d USING(id_afirmacion) LEFT JOIN vinculos v ON v.id_vinculo=a.id_sujeto_vinculo WHERE (a.sujeto_tipo = :tipo AND a.$columna = :id) OR (d.id_afirmacion IS NOT NULL AND ".($tipo==='persona'?'v.id_persona':($tipo==='cargo'?'v.id_cargo':'NULL'))."=:relacionado) ORDER BY id_afirmacion_raiz, version DESC");
             $consulta->execute(['tipo'=>$tipo,'id'=>$id,'relacionado'=>$id]);

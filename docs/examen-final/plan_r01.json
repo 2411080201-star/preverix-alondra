@@ -1,0 +1,83 @@
+{
+  "plan_r01": [
+    {
+      "paso": 1,
+      "accion": "Revisar el registro oficial de proveedores de Minera Las Bambas para el ingreso institucional.",
+      "cargo_o_canal": "https://www.lasbambas.com/index.php/proveedores-registro-de-proveedores",
+      "pertinencia": "alta",
+      "confianza": "EV-1",
+      "afirmaciones_citadas": [
+        "3"
+      ],
+      "es_verificacion": false,
+      "simulado": false
+    },
+    {
+      "paso": 2,
+      "accion": "Revisar las categorías aplicables a productos FRP/PRFV vinculadas al cargo vacante DEMO-C-EXF-0201 (Head of Maintenance Planning).",
+      "cargo_o_canal": "DEMO-C-EXF-0201",
+      "pertinencia": "alta",
+      "confianza": "EV-4",
+      "afirmaciones_citadas": [
+        "191"
+      ],
+      "es_verificacion": true,
+      "simulado": true
+    },
+    {
+      "paso": 3,
+      "accion": "Investigar al interlocutor evaluando los antecedentes de DEMO-P-07 (Jefe de Confiabilidad hasta 2024, precisión anual) y DEMO-P-11 (12 años de experiencia en mantenimiento de chancadoras).",
+      "cargo_o_canal": "DEMO-C-EXF-0201",
+      "pertinencia": "alta",
+      "confianza": "EV-4",
+      "afirmaciones_citadas": [
+        "191",
+        "193"
+      ],
+      "es_verificacion": true,
+      "simulado": true
+    },
+    {
+      "paso": 4,
+      "accion": "Preparar la presentación técnica de la oferta FRP dirigida a la superintendencia de mantenimiento planta (cargo DEMO-C008) a través de canales institucionales.",
+      "cargo_o_canal": "DEMO-C008",
+      "pertinencia": "alta",
+      "confianza": "EV-5",
+      "afirmaciones_citadas": [
+        "11"
+      ],
+      "es_verificacion": true,
+      "simulado": true
+    },
+    {
+      "paso": 5,
+      "accion": "Evaluar los requisitos y el avance de registro en el portal de proveedores oficial de Minera Las Bambas.",
+      "cargo_o_canal": "https://www.lasbambas.com/index.php/proveedores-registro-de-proveedores",
+      "pertinencia": "alta",
+      "confianza": "EV-1",
+      "afirmaciones_citadas": [
+        "3"
+      ],
+      "es_verificacion": false,
+      "simulado": false
+    },
+    {
+      "paso": 6,
+      "accion": "Preparar el seguimiento de una eventual solicitud de cotización oficial por vía institucional, sin utilizar contactos personales.",
+      "cargo_o_canal": "https://www.lasbambas.com/index.php/proveedores-registro-de-proveedores",
+      "pertinencia": "alta",
+      "confianza": "EV-1",
+      "afirmaciones_citadas": [
+        "3"
+      ],
+      "es_verificacion": false,
+      "simulado": false
+    }
+  ],
+  "vacios_que_limitan_el_plan": [
+    "Celda 1 (compras_bienes / gerencia): Hay evidencia declarada por el profesional o reportada por terceros.",
+    "Celda 2 (compras_bienes / jefatura_superintendencia): Solo hay sugerencias o afirmaciones pendientes o en conflicto.",
+    "Celda 8 (usuario_tecnico / jefatura_superintendencia): Solo hay sugerencias o afirmaciones pendientes o en conflicto."
+  ],
+  "advertencia": "El plan no garantiza una solicitud de cotización."
+}

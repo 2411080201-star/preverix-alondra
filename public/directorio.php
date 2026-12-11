@@ -43,7 +43,7 @@
             </tbody></table></div><?php endif; ?>
         </section>
         <section class="card directory-card"><h2>Vínculos</h2><table><thead><tr><th>Relación</th><th>Persona y cargo</th><th>Evidencia</th><th>Vigencia</th></tr></thead><tbody>
-        <?php foreach ($vinculos as $v): ?><tr><td><span class="demo">Simulado</span> <a href="detalle.php?tipo=vinculo&amp;id=<?=h($v['id_vinculo'])?>"><?=h($v['codigo_demo'])?></a></td><td><?=h($v['nombre'].' · '.($v['titulo_original'] ?? 'Sin cargo conocido'))?></td><td><?=estado($v,$evidencias)?></td><td><?=h($vigencias[$v['estado_vigencia']] ?? 'Sin afirmación registrada')?></td></tr><?php endforeach; ?></tbody></table></section>
+        <?php foreach ($vinculos as $v): ?><tr><td><span class="demo">Simulado</span> <a href="detalle.php?tipo=vinculo&amp;id=<?=h($v['id_vinculo'])?>"><?=h($v['codigo_demo'])?></a><?php if ($v['fecha_fin']): ?><small><?=h('Hasta '.$v['fecha_fin'])?></small><?php endif; ?></td><td><?=h($v['nombre'].' · '.($v['titulo_original'] ?? 'Sin cargo conocido'))?></td><td><?=estado($v,$evidencias)?></td><td><?=h($vigencias[$v['estado_vigencia']] ?? 'Sin afirmación registrada')?></td></tr><?php endforeach; ?></tbody></table></section>
         <?php endif; ?>
         <footer>PREVERIX · Expediente comercial</footer>
     </main>

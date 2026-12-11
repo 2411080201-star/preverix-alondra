@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/Support/ScriptedPdo.php';
 require_once __DIR__.'/../app/repositories/auditoria.php';
 
-final class AuditorTest extends PHPUnit_Framework_TestCase
+final class AuditorTest extends \PHPUnit\Framework\TestCase
 {
     public function testClasificaCeldaSinEvidencia(): void
     {

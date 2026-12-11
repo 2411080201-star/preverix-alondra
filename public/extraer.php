@@ -28,7 +28,7 @@ try {
     if ($post) {
         verificarFormulario($_POST);
         $texto=is_string($_POST['texto'] ?? null)?$_POST['texto']:'';
-        $resultado=ejecutarExtractor($db,$actual,$texto);
+        $resultado=ejecutarExtractor($db,$actual,$texto,unaLlamada:isset($_POST['una_llamada']));
     }
 } catch (Throwable $e) {
     $error=$e instanceof PDOException?'Error de base de datos. Comprueba migraciones y permisos.':$e->getMessage();
@@ -43,6 +43,7 @@ try {
 <?php if ($actual): ?><p><?=h($actual['codigo'].' · '.$actual['tipo'].' · Fecha del dato '.($actual['fecha_dato'] ?? 'sin fecha').' · Consulta '.$actual['fecha_consulta'])?></p>
 <form method="post" id="extraccion"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><input type="hidden" name="fuente" value="<?=h($actual['id_fuente'])?>">
 <label>Texto fuente<textarea name="texto" rows="7" required <?=$actual['texto_fuente']!==null?'readonly':''?>><?=h($texto)?></textarea></label>
+<label><input type="checkbox" name="una_llamada" value="1" <?=$actual['codigo']==='DEMO-F-EXF-0201'?'checked':''?>> Máximo una llamada, sin reintento ni cambio de proveedor</label>
 <button type="submit">Extraer afirmaciones</button> <span id="progreso" role="status"></span></form><?php endif ?></section>
 <?php if (!empty($historial)): ?><section class="card"><h2>Ejecuciones anteriores de esta fuente</h2><ul><?php foreach ($historial as $fila): ?><li><a href="?fuente=<?=h($actual['id_fuente'])?>&amp;ejecucion=<?=h($fila['id_ejecucion'])?>">#<?=h($fila['id_ejecucion'])?> · <?=h($fila['fecha_inicio'])?> UTC</a></li><?php endforeach ?></ul></section><?php endif ?>
 <?php if ($resultado): ?><p class="alert" role="status">Extracción #<?=h($resultado['ejecucion'])?> completada · <?=h($resultado['proveedor'])?></p><section class="metrics">

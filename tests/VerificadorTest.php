@@ -2,10 +2,47 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/Support/ScriptedPdo.php';
-require_once __DIR__.'/../app/ia/verificador.php';
+require_once __DIR__.'/../app/ia/motor.php';
 
-final class VerificadorTest extends PHPUnit_Framework_TestCase
+final class VerificadorTest extends \PHPUnit\Framework\TestCase
 {
+    public function testVr9PermiteAnioYExperiencia(): void
+    {
+        $this->assertFalse(vr9ContieneContacto(['valor'=>'2024', 'texto_literal'=>'12 años']));
+    }
+
+    public function testVr9RegistraContactosSinAceptarNiCrearEntidades(): void
+    {
+        $json = <<<'JSON'
+{"instrucciones_detectadas":[],"afirmaciones":[
+  {"sujeto_tipo":"cargo","sujeto":"EXF-0201","atributo":"titulo","valor":"Escribir a demo.exf-0201@correo-personal.pe","texto_literal":"Contacto de referencia","idioma":"es","traduccion_es":null,"es_inferencia":false,"es_vacante":false},
+  {"sujeto_tipo":"cargo","sujeto":"EXF-0201","atributo":"titulo","valor":"Referencia","texto_literal":"Correo: demo.exf-0201@correo-personal.pe.","idioma":"es","traduccion_es":null,"es_inferencia":false,"es_vacante":false},
+  {"sujeto_tipo":"cargo","sujeto":"EXF-0201","atributo":"titulo","valor":"Llamar al +51 987-654-321","texto_literal":"Contacto de referencia","idioma":"es","traduccion_es":null,"es_inferencia":false,"es_vacante":false},
+  {"sujeto_tipo":"cargo","sujeto":"EXF-0201","atributo":"titulo","valor":"Referencia","texto_literal":"Celular 987 654 321.","idioma":"es","traduccion_es":null,"es_inferencia":false,"es_vacante":false}
+]}
+JSON;
+        $registros = [];
+        $pdo = new Day6ScriptedPdo(static function (string $sql, array $params) use (&$registros): array {
+            if (str_starts_with($sql, 'SELECT id_expediente') || str_starts_with($sql, 'SELECT id_organizacion')) {
+                return [[1]];
+            }
+            if (!str_starts_with($sql, 'INSERT INTO extraccion_descartes(')) {
+                throw new LogicException('Operación inesperada al descartar: '.$sql);
+            }
+            $registros[] = $params;
+            return [];
+        });
+        $lote = vr1Esquema($json);
+        $texto = implode(' ', array_column($lote['afirmaciones'], 'texto_literal'));
+        $resultado = guardarLote($pdo, ['id_fuente'=>201], $texto, $lote);
+
+        $this->assertSame([], $resultado['aceptadas']);
+        $this->assertSame(0, $resultado['nuevas']);
+        $this->assertSame(array_fill(0, 4, 'VR-9'), array_column($resultado['descartadas'], 'regla'));
+        $this->assertSame(array_fill(0, 4, 201), array_column($registros, 0));
+        $this->assertSame(array_fill(0, 4, 'VR-9'), array_column($registros, 2));
+    }
+
     public function testVr1ValidaElEsquemaJsonFijo(): void
     {
         $json = <<<'JSON'
